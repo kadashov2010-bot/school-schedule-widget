@@ -30,6 +30,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: WidgetPrefs
     private var isInitializing = true
 
+    private lateinit var spinnerEditDay: Spinner
+    private lateinit var editSlotFields: List<EditText>
+    private lateinit var btnSaveDaySchedule: Button
+    private lateinit var btnResetDaySchedule: Button
+
     private lateinit var editSizeLaterHeader: EditText
     private lateinit var editSizeLaterTitle: EditText
     private lateinit var editSizeLaterSub: EditText
@@ -64,7 +69,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnExactAlarm: Button
 
     private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM")
-    private val subjectKeys = ScheduleData.allSubjectKeys
+    private var subjectKeys: List<String> = emptyList()
+
+    private val editableDays = listOf(
+        DayOfWeek.MONDAY,
+        DayOfWeek.TUESDAY,
+        DayOfWeek.WEDNESDAY,
+        DayOfWeek.THURSDAY,
+        DayOfWeek.FRIDAY
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +105,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
+        spinnerEditDay = findViewById(R.id.spinner_edit_day)
+        editSlotFields = listOf(
+            findViewById(R.id.edit_slot_1),
+            findViewById(R.id.edit_slot_2),
+            findViewById(R.id.edit_slot_3),
+            findViewById(R.id.edit_slot_4),
+            findViewById(R.id.edit_slot_5),
+            findViewById(R.id.edit_slot_6),
+            findViewById(R.id.edit_slot_7),
+            findViewById(R.id.edit_slot_8)
+        )
+        btnSaveDaySchedule = findViewById(R.id.btn_save_day_schedule)
+        btnResetDaySchedule = findViewById(R.id.btn_reset_day_schedule)
+
         editSizeLaterHeader = findViewById(R.id.edit_size_later_header)
         editSizeLaterTitle = findViewById(R.id.edit_size_later_title)
         editSizeLaterSub = findViewById(R.id.edit_size_later_sub)
@@ -138,14 +165,31 @@ class MainActivity : AppCompatActivity() {
         editSizeAfterMeta.setText(prefs.sizeAfterMetaSp.toString())
     }
 
+    private fun loadDayIntoEditor(day: DayOfWeek) {
+        val slots = ScheduleData.getDaySlotsForEditor(day, prefs)
+        for (i in editSlotFields.indices) {
+            editSlotFields[i].setText(slots.getOrNull(i).orEmpty())
+        }
+    }
+
     private fun populateInitialState() {
+        // Редактор расписания
+        val editDaysAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница")
+        )
+        spinnerEditDay.adapter = editDaysAdapter
+        val todayDow = LocalDate.now().dayOfWeek
+        val initialDayIndex = editableDays.indexOf(todayDow).takeIf { it >= 0 } ?: 0
+        spinnerEditDay.setSelection(initialDayIndex)
+        loadDayIntoEditor(editableDays[initialDayIndex])
+
+        // Размеры шрифта
         populateTextSizeInputs()
 
         // Кабинеты
-        refreshRoomSpinner(0)
-        if (subjectKeys.isNotEmpty()) {
-            editRoomNumber.setText(prefs.getRoom(subjectKeys[0]).orEmpty())
-        }
+        refreshRoomSpinner(null)
 
         // Русский / Литература
         val rusLitAdapter = ArrayAdapter(
@@ -200,7 +244,8 @@ class MainActivity : AppCompatActivity() {
         updateExactAlarmButtonState()
     }
 
-    private fun refreshRoomSpinner(selectedIndex: Int) {
+    private fun refreshRoomSpinner(preferredSubjectKey: String?) {
+        subjectKeys = ScheduleData.getAllSubjectKeys(prefs)
         val labels = subjectKeys.map { key ->
             val room = prefs.getRoom(key)
             if (room != null) "$key — каб. $room" else "$key — не указан"
@@ -211,7 +256,13 @@ class MainActivity : AppCompatActivity() {
             labels
         )
         spinnerRoomSubject.adapter = adapter
-        spinnerRoomSubject.setSelection(selectedIndex.coerceIn(0, (subjectKeys.size - 1).coerceAtLeast(0)))
+        if (subjectKeys.isNotEmpty()) {
+            val targetIdx = preferredSubjectKey?.let { subjectKeys.indexOf(it) }?.takeIf { it >= 0 } ?: 0
+            spinnerRoomSubject.setSelection(targetIdx)
+            editRoomNumber.setText(prefs.getRoom(subjectKeys[targetIdx]).orEmpty())
+        } else {
+            editRoomNumber.setText("")
+        }
     }
 
     private fun parseSizeField(field: EditText): Int? {
@@ -220,6 +271,40 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        spinnerEditDay.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (position in editableDays.indices) {
+                    loadDayIntoEditor(editableDays[position])
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        btnSaveDaySchedule.setOnClickListener {
+            val pos = spinnerEditDay.selectedItemPosition
+            if (pos !in editableDays.indices) return@setOnClickListener
+            val day = editableDays[pos]
+            val values = editSlotFields.map { it.text.toString().trim() }
+            prefs.saveCustomDaySlots(day, values)
+            val currentRoomKey = subjectKeys.getOrNull(spinnerRoomSubject.selectedItemPosition)
+            refreshRoomSpinner(currentRoomKey)
+            ScheduleWidgetProvider.updateAllWidgets(this)
+            Toast.makeText(this, "Расписание на ${russianDayShort(day)} сохранено", Toast.LENGTH_SHORT).show()
+        }
+
+        btnResetDaySchedule.setOnClickListener {
+            val pos = spinnerEditDay.selectedItemPosition
+            if (pos !in editableDays.indices) return@setOnClickListener
+            val day = editableDays[pos]
+            prefs.clearCustomDaySchedule(day)
+            loadDayIntoEditor(day)
+            val currentRoomKey = subjectKeys.getOrNull(spinnerRoomSubject.selectedItemPosition)
+            refreshRoomSpinner(currentRoomKey)
+            ScheduleWidgetProvider.updateAllWidgets(this)
+            Toast.makeText(this, "Расписание на ${russianDayShort(day)} сброшено", Toast.LENGTH_SHORT).show()
+        }
+
         btnApplyTextSizes.setOnClickListener {
             val sLaterHeader = parseSizeField(editSizeLaterHeader)
             val sLaterTitle = parseSizeField(editSizeLaterTitle)
@@ -280,7 +365,7 @@ class MainActivity : AppCompatActivity() {
             val key = subjectKeys[pos]
             val value = editRoomNumber.text.toString().trim()
             prefs.setRoom(key, value)
-            refreshRoomSpinner(pos)
+            refreshRoomSpinner(key)
             ScheduleWidgetProvider.updateAllWidgets(this)
             val msg = if (value.isEmpty()) "Кабинет для «$key» очищен" else "Сохранено: $key — каб. $value"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()

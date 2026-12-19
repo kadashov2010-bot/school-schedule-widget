@@ -98,7 +98,37 @@ class WidgetPrefs(context: Context) {
             .apply()
     }
 
-    // Кабинеты по названию предмета (ключ — shortName)
+    // Пользовательское расписание по дням недели (слоты 1..8)
+    fun hasCustomDaySchedule(day: DayOfWeek): Boolean {
+        return prefs.getBoolean("$KEY_CUSTOM_DAY_FLAG${day.value}", false)
+    }
+
+    fun getCustomDaySlots(day: DayOfWeek): List<String> {
+        return (1..8).map { slot ->
+            prefs.getString("$KEY_CUSTOM_SLOT${day.value}_$slot", "")?.trim().orEmpty()
+        }
+    }
+
+    fun saveCustomDaySlots(day: DayOfWeek, slots: List<String>) {
+        val editor = prefs.edit()
+        editor.putBoolean("$KEY_CUSTOM_DAY_FLAG${day.value}", true)
+        for (i in 0 until 8) {
+            val value = slots.getOrNull(i)?.trim().orEmpty()
+            editor.putString("$KEY_CUSTOM_SLOT${day.value}_${i + 1}", value)
+        }
+        editor.apply()
+    }
+
+    fun clearCustomDaySchedule(day: DayOfWeek) {
+        val editor = prefs.edit()
+        editor.remove("$KEY_CUSTOM_DAY_FLAG${day.value}")
+        for (slot in 1..8) {
+            editor.remove("$KEY_CUSTOM_SLOT${day.value}_$slot")
+        }
+        editor.apply()
+    }
+
+    // Кабинеты по названию предмета
     fun getRoom(subjectKey: String): String? {
         val raw = prefs.getString("$KEY_ROOM_PREFIX$subjectKey", null)?.trim()
         return if (raw.isNullOrEmpty()) null else raw
@@ -212,6 +242,9 @@ class WidgetPrefs(context: Context) {
         private const val KEY_SIZE_AFTER_LABEL = "size_after_label_sp"
         private const val KEY_SIZE_AFTER_TITLE = "size_after_title_sp"
         private const val KEY_SIZE_AFTER_META = "size_after_meta_sp"
+
+        private const val KEY_CUSTOM_DAY_FLAG = "custom_day_flag_"
+        private const val KEY_CUSTOM_SLOT = "custom_slot_"
 
         private const val KEY_ROOM_PREFIX = "room_"
         private const val KEY_DAY_OVERRIDE_DATE = "day_override_date"

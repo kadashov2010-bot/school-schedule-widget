@@ -124,11 +124,60 @@ object ScheduleData {
         )
     )
 
-    val allSubjectKeys: List<String> = baseSchedule.values
-        .flatten()
-        .map { it.shortName }
-        .distinct()
-        .sorted()
+    private val schoolDays = listOf(
+        DayOfWeek.MONDAY,
+        DayOfWeek.TUESDAY,
+        DayOfWeek.WEDNESDAY,
+        DayOfWeek.THURSDAY,
+        DayOfWeek.FRIDAY
+    )
+
+    private fun detectSubjectKind(name: String): SubjectKind {
+        val lower = name.lowercase()
+        return when {
+            lower.contains("русск") -> SubjectKind.RUSSIAN
+            lower.contains("литератур") -> SubjectKind.LITERATURE
+            else -> SubjectKind.REGULAR
+        }
+    }
+
+    private fun rawLessonsForDay(day: DayOfWeek, prefs: WidgetPrefs): List<Lesson> {
+        if (prefs.hasCustomDaySchedule(day)) {
+            val slots = prefs.getCustomDaySlots(day)
+            val result = mutableListOf<Lesson>()
+            for (i in slots.indices) {
+                val name = slots[i].trim()
+                if (name.isNotEmpty()) {
+                    result.add(
+                        Lesson(
+                            number = i + 1,
+                            fullName = name,
+                            shortName = name,
+                            kind = detectSubjectKind(name)
+                        )
+                    )
+                }
+            }
+            return result
+        }
+        return baseSchedule[day] ?: emptyList()
+    }
+
+    fun getDaySlotsForEditor(day: DayOfWeek, prefs: WidgetPrefs): List<String> {
+        if (prefs.hasCustomDaySchedule(day)) {
+            return prefs.getCustomDaySlots(day)
+        }
+        val byNumber = (baseSchedule[day] ?: emptyList()).associateBy { it.number }
+        return (1..8).map { slot -> byNumber[slot]?.shortName.orEmpty() }
+    }
+
+    fun getAllSubjectKeys(prefs: WidgetPrefs): List<String> {
+        return schoolDays
+            .flatMap { day -> rawLessonsForDay(day, prefs) }
+            .map { it.shortName }
+            .distinct()
+            .sorted()
+    }
 
     fun nextSchoolDate(from: LocalDate): LocalDate {
         var d = from.plusDays(1)
@@ -181,9 +230,13 @@ object ScheduleData {
     }
 
     fun lessonsForDate(date: LocalDate, prefs: WidgetPrefs): List<Lesson> {
-        val raw = baseSchedule[date.dayOfWeek] ?: return emptyList()
+        val raw = rawLessonsForDay(date.dayOfWeek, prefs)
         val activeMode = prefs.getEffectiveRusLitMode(date)
         return raw.map { applyRusLitOverride(it, activeMode) }
+    }
+
+    private fun slotFor(lesson: Lesson): BellSlot {
+        return bells[(lesson.number - 1).coerceIn(0, bells.lastIndex)]
     }
 
     private fun formatMinutesPhrase(minutes: Long): String {
@@ -221,11 +274,10 @@ object ScheduleData {
         if (fromIndex >= lessons.size) return emptyList()
         val endIndex = minOf(fromIndex + 3, lessons.size)
         return lessons.subList(fromIndex, endIndex).map { lesson ->
-            val startTime = bells.getOrNull(lesson.number - 1)?.startFormatted ?: ""
             LaterLessonItem(
                 number = lesson.number,
                 shortName = lesson.shortName,
-                startFormatted = startTime,
+                startFormatted = slotFor(lesson).startFormatted,
                 room = prefs.getRoom(lesson.shortName)
             )
         }
@@ -245,11 +297,11 @@ object ScheduleData {
             laterItems = takeLaterItems(lessons, 1, prefs),
             laterEmptyText = "Уроков нет",
             nextLabel = nextDayLabel,
-            nextTitle = first?.fullName ?: "—",
-            nextMeta = formatNextMeta("в ${bells[0].startFormatted}", firstRoom),
+            nextTitle = first?.fullName ?: "Нет уроков",
+            nextMeta = first?.let { formatNextMeta("в ${slotFor(it).startFormatted}", firstRoom) },
             afterLabel = "После",
             afterTitle = second?.fullName ?: "Конец дня",
-            afterMeta = second?.let { formatAfterMeta(secondRoom, bells[1].startFormatted) }
+            afterMeta = second?.let { formatAfterMeta(secondRoom, slotFor(it).startFormatted) }
         )
     }
 
@@ -265,24 +317,29 @@ object ScheduleData {
         }
 
         val todayLessons = lessonsForDate(today, prefs)
-        val lessonCount = todayLessons.size
-        val lastSlot = bells[lessonCount - 1]
-
         val nextDay = nextSchoolDate(today)
         val nextDayLessons = lessonsForDate(nextDay, prefs)
         val nextDayLabel = if (dayOfWeek == DayOfWeek.FRIDAY) "В понедельник" else "Завтра"
+
+        if (todayLessons.isEmpty()) {
+            return buildNextDayState(nextDayLabel, nextDayLessons, prefs)
+        }
+
+        val lessonCount = todayLessons.size
+        val firstSlot = slotFor(todayLessons.first())
+        val lastSlot = slotFor(todayLessons.last())
 
         // 1. После окончания последнего урока дня
         if (!time.isBefore(lastSlot.end)) {
             return buildNextDayState(nextDayLabel, nextDayLessons, prefs)
         }
 
-        // 2. Утром до 09:00
-        if (time.isBefore(bells[0].start)) {
+        // 2. Утром до начала первого урока
+        if (time.isBefore(firstSlot.start)) {
             val first = todayLessons[0]
             val second = todayLessons.getOrNull(1)
-            val mins = minutesBetween(time, bells[0].start)
-            val timePart = if (mins <= 60) formatMinutesPhrase(mins) else "в ${bells[0].startFormatted}"
+            val mins = minutesBetween(time, firstSlot.start)
+            val timePart = if (mins <= 60) formatMinutesPhrase(mins) else "в ${firstSlot.startFormatted}"
 
             return WidgetDisplayState(
                 laterItems = takeLaterItems(todayLessons, 1, prefs),
@@ -292,36 +349,35 @@ object ScheduleData {
                 nextMeta = formatNextMeta(timePart, prefs.getRoom(first.shortName)),
                 afterLabel = "После",
                 afterTitle = second?.fullName ?: "Конец дня",
-                afterMeta = second?.let { formatAfterMeta(prefs.getRoom(it.shortName), bells[1].startFormatted) }
-            )
-        }
-
-        // 3. Во время 6-го урока (14:00–14:45), когда есть 7-й урок -> следующий Обед, после — 7-й урок
-        val slot6 = bells[5]
-        val slot7 = bells[6]
-        if (!time.isBefore(slot6.start) && time.isBefore(slot6.end) && lessonCount >= 7) {
-            val seventh = todayLessons[6]
-            val minsToLunch = minutesBetween(time, slot6.end)
-            return WidgetDisplayState(
-                laterItems = takeLaterItems(todayLessons, 6, prefs),
-                laterEmptyText = "Уроков больше нет",
-                nextLabel = "Следующий",
-                nextTitle = "Обед",
-                nextMeta = formatMinutesPhrase(minsToLunch),
-                afterLabel = "После",
-                afterTitle = seventh.fullName,
-                afterMeta = formatAfterMeta(prefs.getRoom(seventh.shortName), slot7.startFormatted)
+                afterMeta = second?.let { formatAfterMeta(prefs.getRoom(it.shortName), slotFor(it).startFormatted) }
             )
         }
 
         // Определяем текущий идущий урок
         var currentIndex: Int? = null
         for (i in 0 until lessonCount) {
-            val slot = bells[i]
+            val slot = slotFor(todayLessons[i])
             if (!time.isBefore(slot.start) && time.isBefore(slot.end)) {
                 currentIndex = i
                 break
             }
+        }
+
+        // 3. Во время 6-го урока (14:00–14:45), если после него ещё есть уроки -> следующий Обед
+        if (currentIndex != null && todayLessons[currentIndex].number == 6 && currentIndex + 1 < lessonCount) {
+            val slot6 = slotFor(todayLessons[currentIndex])
+            val afterLunchLesson = todayLessons[currentIndex + 1]
+            val minsToLunch = minutesBetween(time, slot6.end)
+            return WidgetDisplayState(
+                laterItems = takeLaterItems(todayLessons, currentIndex + 1, prefs),
+                laterEmptyText = "Уроков больше нет",
+                nextLabel = "Следующий",
+                nextTitle = "Обед",
+                nextMeta = formatMinutesPhrase(minsToLunch),
+                afterLabel = "После",
+                afterTitle = afterLunchLesson.fullName,
+                afterMeta = formatAfterMeta(prefs.getRoom(afterLunchLesson.shortName), slotFor(afterLunchLesson).startFormatted)
+            )
         }
 
         // 4. Во время последнего урока дня
@@ -337,7 +393,7 @@ object ScheduleData {
                 afterLabel = nextDayLabel,
                 afterTitle = nextFirst?.fullName ?: "—",
                 afterMeta = nextFirst?.let {
-                    formatAfterMeta(prefs.getRoom(it.shortName), bells[0].startFormatted)
+                    formatAfterMeta(prefs.getRoom(it.shortName), slotFor(it).startFormatted)
                 }
             )
         }
@@ -346,7 +402,7 @@ object ScheduleData {
         val nextIndex: Int = if (currentIndex != null) {
             currentIndex + 1
         } else {
-            (0 until lessonCount).firstOrNull { time.isBefore(bells[it].start) } ?: lessonCount
+            (0 until lessonCount).firstOrNull { time.isBefore(slotFor(todayLessons[it]).start) } ?: lessonCount
         }
 
         if (nextIndex >= lessonCount) {
@@ -354,12 +410,11 @@ object ScheduleData {
         }
 
         val nextLesson = todayLessons[nextIndex]
-        val nextSlot = bells[nextIndex]
+        val nextSlot = slotFor(nextLesson)
         val minsToNext = minutesBetween(time, nextSlot.start)
 
         val afterIndex = nextIndex + 1
         val afterLesson = todayLessons.getOrNull(afterIndex)
-        val afterSlot = bells.getOrNull(afterIndex)
 
         return WidgetDisplayState(
             laterItems = takeLaterItems(todayLessons, afterIndex, prefs),
@@ -369,10 +424,8 @@ object ScheduleData {
             nextMeta = formatNextMeta(formatMinutesPhrase(minsToNext), prefs.getRoom(nextLesson.shortName)),
             afterLabel = "После",
             afterTitle = afterLesson?.fullName ?: "Конец дня",
-            afterMeta = if (afterLesson != null && afterSlot != null) {
-                formatAfterMeta(prefs.getRoom(afterLesson.shortName), afterSlot.startFormatted)
-            } else {
-                null
+            afterMeta = afterLesson?.let {
+                formatAfterMeta(prefs.getRoom(it.shortName), slotFor(it).startFormatted)
             }
         )
     }
