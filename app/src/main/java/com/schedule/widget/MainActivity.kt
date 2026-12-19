@@ -14,11 +14,13 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.RadioButton
 import android.widget.RadioGroup
-import android.widget.SeekBar
+import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -27,11 +29,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: WidgetPrefs
     private var isInitializing = true
-
-    private lateinit var radioGlassStyle: RadioGroup
-    private lateinit var radioTextColor: RadioGroup
-    private lateinit var seekOpacity: SeekBar
-    private lateinit var textOpacityValue: TextView
 
     private lateinit var textNextDayInfo: TextView
     private lateinit var spinnerDayOverride: Spinner
@@ -56,13 +53,19 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        val rootScroll = findViewById<ScrollView>(R.id.root_scroll)
+        ViewCompat.setOnApplyWindowInsetsListener(rootScroll) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
         prefs = WidgetPrefs(this)
         bindViews()
         populateInitialState()
         setupListeners()
         isInitializing = false
 
-        // Запускаем планировщик при первом открытии
         AlarmScheduler.scheduleNextUpdate(this)
     }
 
@@ -72,11 +75,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
-        radioGlassStyle = findViewById(R.id.radio_glass_style)
-        radioTextColor = findViewById(R.id.radio_text_color)
-        seekOpacity = findViewById(R.id.seek_opacity)
-        textOpacityValue = findViewById(R.id.text_opacity_value)
-
         textNextDayInfo = findViewById(R.id.text_next_day_info)
         spinnerDayOverride = findViewById(R.id.spinner_day_override)
         radioWeekTarget = findViewById(R.id.radio_week_target)
@@ -96,22 +94,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun populateInitialState() {
-        // 1. Внешний вид
-        when (prefs.glassStyle) {
-            GlassStyle.FROSTED -> radioGlassStyle.check(R.id.radio_frosted)
-            GlassStyle.LIQUID -> radioGlassStyle.check(R.id.radio_liquid)
-        }
-
-        when (prefs.textColorMode) {
-            TextColorMode.ADAPTIVE -> radioTextColor.check(R.id.radio_text_adaptive)
-            TextColorMode.WHITE -> radioTextColor.check(R.id.radio_text_white)
-            TextColorMode.BLACK -> radioTextColor.check(R.id.radio_text_black)
-        }
-
-        seekOpacity.progress = prefs.opacityPercent
-        textOpacityValue.text = "Прозрачность/плотность фона: ${prefs.opacityPercent}%"
-
-        // 2. Замены Русский / Литература
         val rusLitAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -150,7 +132,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 3. Тестовый режим времени
         val daysAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -165,35 +146,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        radioGlassStyle.setOnCheckedChangeListener { _, checkedId ->
-            if (isInitializing) return@setOnCheckedChangeListener
-            prefs.glassStyle = if (checkedId == R.id.radio_liquid) GlassStyle.LIQUID else GlassStyle.FROSTED
-            ScheduleWidgetProvider.updateAllWidgets(this)
-        }
-
-        radioTextColor.setOnCheckedChangeListener { _, checkedId ->
-            if (isInitializing) return@setOnCheckedChangeListener
-            prefs.textColorMode = when (checkedId) {
-                R.id.radio_text_white -> TextColorMode.WHITE
-                R.id.radio_text_black -> TextColorMode.BLACK
-                else -> TextColorMode.ADAPTIVE
-            }
-            ScheduleWidgetProvider.updateAllWidgets(this)
-        }
-
-        seekOpacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                textOpacityValue.text = "Прозрачность/плотность фона: $progress%"
-                if (!isInitializing && fromUser) {
-                    prefs.opacityPercent = progress
-                    ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
-                }
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
         spinnerDayOverride.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (isInitializing) return
