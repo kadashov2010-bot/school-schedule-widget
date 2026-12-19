@@ -98,27 +98,26 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val prefs = WidgetPrefs(context)
             val now = prefs.getEffectiveNow()
             val state = ScheduleData.buildDisplayState(now, prefs)
-            val base = prefs.baseTextSizeSp.toFloat()
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
 
-            // Применяем базовый размер шрифта (всё масштабируется от введённого числа)
-            views.setTextViewTextSize(R.id.later_header, TypedValue.COMPLEX_UNIT_SP, base * 1.15f)
-            views.setTextViewTextSize(R.id.later_empty, TypedValue.COMPLEX_UNIT_SP, base * 0.90f)
+            // Применяем индивидуальные размеры шрифта для каждого элемента
+            views.setTextViewTextSize(R.id.later_header, TypedValue.COMPLEX_UNIT_SP, prefs.sizeLaterHeaderSp.toFloat())
+            views.setTextViewTextSize(R.id.later_empty, TypedValue.COMPLEX_UNIT_SP, prefs.sizeLaterSubSp.toFloat())
             for (i in laterTitleIds.indices) {
-                views.setTextViewTextSize(laterTitleIds[i], TypedValue.COMPLEX_UNIT_SP, base)
-                views.setTextViewTextSize(laterSubIds[i], TypedValue.COMPLEX_UNIT_SP, base * 0.80f)
+                views.setTextViewTextSize(laterTitleIds[i], TypedValue.COMPLEX_UNIT_SP, prefs.sizeLaterTitleSp.toFloat())
+                views.setTextViewTextSize(laterSubIds[i], TypedValue.COMPLEX_UNIT_SP, prefs.sizeLaterSubSp.toFloat())
             }
 
-            views.setTextViewTextSize(R.id.next_label, TypedValue.COMPLEX_UNIT_SP, base * 1.15f)
-            views.setTextViewTextSize(R.id.next_title, TypedValue.COMPLEX_UNIT_SP, base * 1.38f)
-            views.setTextViewTextSize(R.id.next_meta, TypedValue.COMPLEX_UNIT_SP, base * 0.86f)
+            views.setTextViewTextSize(R.id.next_label, TypedValue.COMPLEX_UNIT_SP, prefs.sizeNextLabelSp.toFloat())
+            views.setTextViewTextSize(R.id.next_title, TypedValue.COMPLEX_UNIT_SP, prefs.sizeNextTitleSp.toFloat())
+            views.setTextViewTextSize(R.id.next_meta, TypedValue.COMPLEX_UNIT_SP, prefs.sizeNextMetaSp.toFloat())
 
-            views.setTextViewTextSize(R.id.after_label, TypedValue.COMPLEX_UNIT_SP, base * 0.78f)
-            views.setTextViewTextSize(R.id.after_title, TypedValue.COMPLEX_UNIT_SP, base)
-            views.setTextViewTextSize(R.id.after_meta, TypedValue.COMPLEX_UNIT_SP, base * 0.80f)
+            views.setTextViewTextSize(R.id.after_label, TypedValue.COMPLEX_UNIT_SP, prefs.sizeAfterLabelSp.toFloat())
+            views.setTextViewTextSize(R.id.after_title, TypedValue.COMPLEX_UNIT_SP, prefs.sizeAfterTitleSp.toFloat())
+            views.setTextViewTextSize(R.id.after_meta, TypedValue.COMPLEX_UNIT_SP, prefs.sizeAfterMetaSp.toFloat())
 
-            // Левая колонка: 3 урока (номер + предмет в верхней строке, время + кабинет в нижней)
+            // Левая колонка: 3 урока (номер + предмет сверху, время + кабинет снизу)
             if (state.laterItems.isEmpty()) {
                 for (id in laterItemIds) {
                     views.setViewVisibility(id, View.GONE)

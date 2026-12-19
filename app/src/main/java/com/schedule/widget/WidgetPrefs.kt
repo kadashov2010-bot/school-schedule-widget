@@ -47,10 +47,56 @@ class WidgetPrefs(context: Context) {
         get() = prefs.getInt(KEY_OPACITY, 45).coerceIn(0, 100)
         set(value) = prefs.edit().putInt(KEY_OPACITY, value.coerceIn(0, 100)).apply()
 
-    // Базовый размер шрифта в виджете (в sp, от 8 до 40, по умолчанию 16)
-    var baseTextSizeSp: Int
-        get() = prefs.getInt(KEY_BASE_TEXT_SIZE, 16).coerceIn(8, 40)
-        set(value) = prefs.edit().putInt(KEY_BASE_TEXT_SIZE, value.coerceIn(8, 40)).apply()
+    // Раздельные размеры шрифта в виджете (в sp, от 6 до 48)
+    var sizeLaterHeaderSp: Int
+        get() = prefs.getInt(KEY_SIZE_LATER_HEADER, DEFAULT_LATER_HEADER_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_LATER_HEADER, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    var sizeLaterTitleSp: Int
+        get() = prefs.getInt(KEY_SIZE_LATER_TITLE, DEFAULT_LATER_TITLE_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_LATER_TITLE, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    var sizeLaterSubSp: Int
+        get() = prefs.getInt(KEY_SIZE_LATER_SUB, DEFAULT_LATER_SUB_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_LATER_SUB, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    var sizeNextLabelSp: Int
+        get() = prefs.getInt(KEY_SIZE_NEXT_LABEL, DEFAULT_NEXT_LABEL_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_NEXT_LABEL, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    var sizeNextTitleSp: Int
+        get() = prefs.getInt(KEY_SIZE_NEXT_TITLE, DEFAULT_NEXT_TITLE_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_NEXT_TITLE, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    var sizeNextMetaSp: Int
+        get() = prefs.getInt(KEY_SIZE_NEXT_META, DEFAULT_NEXT_META_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_NEXT_META, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    var sizeAfterLabelSp: Int
+        get() = prefs.getInt(KEY_SIZE_AFTER_LABEL, DEFAULT_AFTER_LABEL_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_AFTER_LABEL, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    var sizeAfterTitleSp: Int
+        get() = prefs.getInt(KEY_SIZE_AFTER_TITLE, DEFAULT_AFTER_TITLE_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_AFTER_TITLE, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    var sizeAfterMetaSp: Int
+        get() = prefs.getInt(KEY_SIZE_AFTER_META, DEFAULT_AFTER_META_SP).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)
+        set(value) = prefs.edit().putInt(KEY_SIZE_AFTER_META, value.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP)).apply()
+
+    fun resetTextSizes() {
+        prefs.edit()
+            .putInt(KEY_SIZE_LATER_HEADER, DEFAULT_LATER_HEADER_SP)
+            .putInt(KEY_SIZE_LATER_TITLE, DEFAULT_LATER_TITLE_SP)
+            .putInt(KEY_SIZE_LATER_SUB, DEFAULT_LATER_SUB_SP)
+            .putInt(KEY_SIZE_NEXT_LABEL, DEFAULT_NEXT_LABEL_SP)
+            .putInt(KEY_SIZE_NEXT_TITLE, DEFAULT_NEXT_TITLE_SP)
+            .putInt(KEY_SIZE_NEXT_META, DEFAULT_NEXT_META_SP)
+            .putInt(KEY_SIZE_AFTER_LABEL, DEFAULT_AFTER_LABEL_SP)
+            .putInt(KEY_SIZE_AFTER_TITLE, DEFAULT_AFTER_TITLE_SP)
+            .putInt(KEY_SIZE_AFTER_META, DEFAULT_AFTER_META_SP)
+            .apply()
+    }
 
     // Кабинеты по названию предмета (ключ — shortName)
     fun getRoom(subjectKey: String): String? {
@@ -140,10 +186,33 @@ class WidgetPrefs(context: Context) {
     }
 
     companion object {
+        const val MIN_TEXT_SIZE_SP = 6
+        const val MAX_TEXT_SIZE_SP = 48
+
+        const val DEFAULT_LATER_HEADER_SP = 18
+        const val DEFAULT_LATER_TITLE_SP = 16
+        const val DEFAULT_LATER_SUB_SP = 13
+        const val DEFAULT_NEXT_LABEL_SP = 18
+        const val DEFAULT_NEXT_TITLE_SP = 22
+        const val DEFAULT_NEXT_META_SP = 14
+        const val DEFAULT_AFTER_LABEL_SP = 12
+        const val DEFAULT_AFTER_TITLE_SP = 16
+        const val DEFAULT_AFTER_META_SP = 13
+
         private const val KEY_GLASS_STYLE = "glass_style"
         private const val KEY_TEXT_COLOR = "text_color"
         private const val KEY_OPACITY = "opacity"
-        private const val KEY_BASE_TEXT_SIZE = "base_text_size_sp"
+
+        private const val KEY_SIZE_LATER_HEADER = "size_later_header_sp"
+        private const val KEY_SIZE_LATER_TITLE = "size_later_title_sp"
+        private const val KEY_SIZE_LATER_SUB = "size_later_sub_sp"
+        private const val KEY_SIZE_NEXT_LABEL = "size_next_label_sp"
+        private const val KEY_SIZE_NEXT_TITLE = "size_next_title_sp"
+        private const val KEY_SIZE_NEXT_META = "size_next_meta_sp"
+        private const val KEY_SIZE_AFTER_LABEL = "size_after_label_sp"
+        private const val KEY_SIZE_AFTER_TITLE = "size_after_title_sp"
+        private const val KEY_SIZE_AFTER_META = "size_after_meta_sp"
+
         private const val KEY_ROOM_PREFIX = "room_"
         private const val KEY_DAY_OVERRIDE_DATE = "day_override_date"
         private const val KEY_DAY_OVERRIDE_MODE = "day_override_mode"

@@ -30,8 +30,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: WidgetPrefs
     private var isInitializing = true
 
-    private lateinit var editTextSize: EditText
-    private lateinit var btnApplyTextSize: Button
+    private lateinit var editSizeLaterHeader: EditText
+    private lateinit var editSizeLaterTitle: EditText
+    private lateinit var editSizeLaterSub: EditText
+    private lateinit var editSizeNextLabel: EditText
+    private lateinit var editSizeNextTitle: EditText
+    private lateinit var editSizeNextMeta: EditText
+    private lateinit var editSizeAfterLabel: EditText
+    private lateinit var editSizeAfterTitle: EditText
+    private lateinit var editSizeAfterMeta: EditText
+    private lateinit var btnApplyTextSizes: Button
+    private lateinit var btnResetTextSizes: Button
 
     private lateinit var spinnerRoomSubject: Spinner
     private lateinit var editRoomNumber: EditText
@@ -83,8 +92,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
-        editTextSize = findViewById(R.id.edit_text_size)
-        btnApplyTextSize = findViewById(R.id.btn_apply_text_size)
+        editSizeLaterHeader = findViewById(R.id.edit_size_later_header)
+        editSizeLaterTitle = findViewById(R.id.edit_size_later_title)
+        editSizeLaterSub = findViewById(R.id.edit_size_later_sub)
+        editSizeNextLabel = findViewById(R.id.edit_size_next_label)
+        editSizeNextTitle = findViewById(R.id.edit_size_next_title)
+        editSizeNextMeta = findViewById(R.id.edit_size_next_meta)
+        editSizeAfterLabel = findViewById(R.id.edit_size_after_label)
+        editSizeAfterTitle = findViewById(R.id.edit_size_after_title)
+        editSizeAfterMeta = findViewById(R.id.edit_size_after_meta)
+        btnApplyTextSizes = findViewById(R.id.btn_apply_text_sizes)
+        btnResetTextSizes = findViewById(R.id.btn_reset_text_sizes)
 
         spinnerRoomSubject = findViewById(R.id.spinner_room_subject)
         editRoomNumber = findViewById(R.id.edit_room_number)
@@ -108,9 +126,20 @@ class MainActivity : AppCompatActivity() {
         btnExactAlarm = findViewById(R.id.btn_exact_alarm)
     }
 
+    private fun populateTextSizeInputs() {
+        editSizeLaterHeader.setText(prefs.sizeLaterHeaderSp.toString())
+        editSizeLaterTitle.setText(prefs.sizeLaterTitleSp.toString())
+        editSizeLaterSub.setText(prefs.sizeLaterSubSp.toString())
+        editSizeNextLabel.setText(prefs.sizeNextLabelSp.toString())
+        editSizeNextTitle.setText(prefs.sizeNextTitleSp.toString())
+        editSizeNextMeta.setText(prefs.sizeNextMetaSp.toString())
+        editSizeAfterLabel.setText(prefs.sizeAfterLabelSp.toString())
+        editSizeAfterTitle.setText(prefs.sizeAfterTitleSp.toString())
+        editSizeAfterMeta.setText(prefs.sizeAfterMetaSp.toString())
+    }
+
     private fun populateInitialState() {
-        // Размер текста (числом)
-        editTextSize.setText(prefs.baseTextSizeSp.toString())
+        populateTextSizeInputs()
 
         // Кабинеты
         refreshRoomSpinner(0)
@@ -185,16 +214,54 @@ class MainActivity : AppCompatActivity() {
         spinnerRoomSubject.setSelection(selectedIndex.coerceIn(0, (subjectKeys.size - 1).coerceAtLeast(0)))
     }
 
+    private fun parseSizeField(field: EditText): Int? {
+        val value = field.text.toString().trim().toIntOrNull() ?: return null
+        return if (value in WidgetPrefs.MIN_TEXT_SIZE_SP..WidgetPrefs.MAX_TEXT_SIZE_SP) value else null
+    }
+
     private fun setupListeners() {
-        btnApplyTextSize.setOnClickListener {
-            val size = editTextSize.text.toString().trim().toIntOrNull()
-            if (size == null || size !in 8..40) {
-                Toast.makeText(this, "Введи число от 8 до 40", Toast.LENGTH_SHORT).show()
+        btnApplyTextSizes.setOnClickListener {
+            val sLaterHeader = parseSizeField(editSizeLaterHeader)
+            val sLaterTitle = parseSizeField(editSizeLaterTitle)
+            val sLaterSub = parseSizeField(editSizeLaterSub)
+            val sNextLabel = parseSizeField(editSizeNextLabel)
+            val sNextTitle = parseSizeField(editSizeNextTitle)
+            val sNextMeta = parseSizeField(editSizeNextMeta)
+            val sAfterLabel = parseSizeField(editSizeAfterLabel)
+            val sAfterTitle = parseSizeField(editSizeAfterTitle)
+            val sAfterMeta = parseSizeField(editSizeAfterMeta)
+
+            if (sLaterHeader == null || sLaterTitle == null || sLaterSub == null ||
+                sNextLabel == null || sNextTitle == null || sNextMeta == null ||
+                sAfterLabel == null || sAfterTitle == null || sAfterMeta == null
+            ) {
+                Toast.makeText(
+                    this,
+                    "Введи числа от ${WidgetPrefs.MIN_TEXT_SIZE_SP} до ${WidgetPrefs.MAX_TEXT_SIZE_SP} во все поля",
+                    Toast.LENGTH_SHORT
+                ).show()
                 return@setOnClickListener
             }
-            prefs.baseTextSizeSp = size
+
+            prefs.sizeLaterHeaderSp = sLaterHeader
+            prefs.sizeLaterTitleSp = sLaterTitle
+            prefs.sizeLaterSubSp = sLaterSub
+            prefs.sizeNextLabelSp = sNextLabel
+            prefs.sizeNextTitleSp = sNextTitle
+            prefs.sizeNextMetaSp = sNextMeta
+            prefs.sizeAfterLabelSp = sAfterLabel
+            prefs.sizeAfterTitleSp = sAfterTitle
+            prefs.sizeAfterMetaSp = sAfterMeta
+
             ScheduleWidgetProvider.updateAllWidgets(this)
-            Toast.makeText(this, "Размер шрифта: $size", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Размеры текста обновлены", Toast.LENGTH_SHORT).show()
+        }
+
+        btnResetTextSizes.setOnClickListener {
+            prefs.resetTextSizes()
+            populateTextSizeInputs()
+            ScheduleWidgetProvider.updateAllWidgets(this)
+            Toast.makeText(this, "Размеры сброшены по умолчанию", Toast.LENGTH_SHORT).show()
         }
 
         spinnerRoomSubject.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {

@@ -27,7 +27,7 @@
             android:textSize="32sp"
             android:textStyle="bold" />
 
-        <!-- Карточка 1: Размер текста в виджете (ввод числом) -->
+        <!-- Карточка 1: Раздельные размеры текста в виджете -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -39,7 +39,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Размер текста в виджете"
+                android:text="Размеры текста в виджете"
                 android:textColor="@color/oneui_text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -48,34 +48,273 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Введи число от 8 до 40 (по умолчанию 16). Остальные элементы масштабируются от него."
+                android:layout_marginBottom="12dp"
+                android:text="Введи число от 6 до 48 для каждого элемента и нажми «Применить»."
                 android:textColor="@color/oneui_text_secondary"
                 android:textSize="13sp" />
+
+            <!-- 1. Заголовок Далее -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Заголовок «Далее»"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_later_header"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
+
+            <!-- 2. Уроки слева -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Уроки слева (номер и предмет)"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_later_title"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
+
+            <!-- 3. Время и кабинет слева -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Время и кабинет слева"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_later_sub"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="#1FFFFFFF" />
+
+            <!-- 4. Заголовок Следующий -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Заголовок «Следующий»"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_next_label"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
+
+            <!-- 5. Название следующего урока -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Название следующего урока"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_next_title"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
+
+            <!-- 6. Время и кабинет следующего -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Минуты и кабинет следующего"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_next_meta"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="#1FFFFFFF" />
+
+            <!-- 7. Заголовок После -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Плашка «После»: заголовок"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_after_label"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
+
+            <!-- 8. Урок в плашке После -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Плашка «После»: урок"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_after_title"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
+
+            <!-- 9. Кабинет и время в плашке После -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Плашка «После»: кабинет и время"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/edit_size_after_meta"
+                    android:layout_width="72dp"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
+                android:layout_marginTop="14dp"
                 android:orientation="horizontal">
 
-                <EditText
-                    android:id="@+id/edit_text_size"
+                <Button
+                    android:id="@+id/btn_apply_text_sizes"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="10dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:hint="Например, 16"
-                    android:inputType="number"
-                    android:maxLength="2"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textColorHint="@color/oneui_text_secondary" />
+                    android:text="Применить" />
 
                 <Button
-                    android:id="@+id/btn_apply_text_size"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/btn_reset_text_sizes"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Применить" />
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/oneui_secondary_btn"
+                    android:text="Сбросить"
+                    android:textColor="@color/oneui_text_primary" />
             </LinearLayout>
         </LinearLayout>
 
