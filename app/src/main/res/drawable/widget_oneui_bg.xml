@@ -1,63 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Мягкое внешнее свечение по краям -->
+    <!-- Чёткая светящаяся кромка по всему периметру -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="315"
-                android:centerColor="#1CFFE6CC"
-                android:endColor="#33F09544"
-                android:startColor="#40FFE4C4" />
+                android:centerColor="#66F09544"
+                android:endColor="#99F09544"
+                android:startColor="#CCFFF4E6" />
             <corners android:radius="26dp" />
-        </shape>
-    </item>
-
-    <!-- Яркая объёмная кромка -->
-    <item
-        android:bottom="2dp"
-        android:left="2dp"
-        android:right="2dp"
-        android:top="2dp">
-        <shape android:shape="rectangle">
-            <gradient
-                android:angle="315"
-                android:centerColor="#2CF09544"
-                android:endColor="#5CF09544"
-                android:startColor="#8CFFE8D1" />
-            <corners android:radius="24dp" />
         </shape>
     </item>
 
     <!-- Основной фон виджета -->
     <item
-        android:bottom="3dp"
-        android:left="3dp"
-        android:right="3dp"
-        android:top="3dp">
+        android:bottom="1.5dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:endColor="#221A14"
-                android:startColor="#3A2D23" />
-            <corners android:radius="23dp" />
+                android:endColor="#1F1812"
+                android:startColor="#362A20" />
+            <corners android:radius="24.5dp" />
         </shape>
     </item>
 
-    <!-- Лёгкий верхний блик для объёма -->
+    <!-- Мягкий верхний блик для объёма -->
     <item
-        android:bottom="3dp"
-        android:left="3dp"
-        android:right="3dp"
-        android:top="3dp">
+        android:bottom="1.5dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:centerColor="#00FFF2E2"
-                android:centerY="0.35"
+                android:centerColor="#00FFF4E6"
+                android:centerY="0.28"
                 android:endColor="#00000000"
-                android:startColor="#1EFFF2E2" />
-            <corners android:radius="23dp" />
+                android:startColor="#24FFF4E6" />
+            <corners android:radius="24.5dp" />
         </shape>
     </item>
 
