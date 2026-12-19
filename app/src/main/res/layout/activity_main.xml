@@ -3,6 +3,7 @@
     android:id="@+id/root_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/oneui_bg"
     android:clipToPadding="false"
     android:fillViewport="true">
 
@@ -10,190 +11,235 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="16dp"
+        android:paddingTop="28dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="28dp">
 
+        <!-- Заголовок в стиле One UI -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginBottom="22dp"
             android:text="Расписание"
-            android:textSize="24sp"
+            android:textColor="@color/oneui_text_primary"
+            android:textSize="32sp"
             android:textStyle="bold" />
 
-        <!-- Раздел 1: Замена Русский / Литература -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Замена: Русский / Литература"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/text_next_day_info"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="На следующий учебный день:"
-            android:textSize="14sp" />
-
-        <Spinner
-            android:id="@+id/spinner_day_override"
-            android:layout_width="match_parent"
-            android:layout_height="48dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="На всю неделю:"
-            android:textSize="14sp" />
-
-        <RadioGroup
-            android:id="@+id/radio_week_target"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <RadioButton
-                android:id="@+id/radio_this_week"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Эта неделя" />
-
-            <RadioButton
-                android:id="@+id/radio_next_week"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Следующая неделя" />
-        </RadioGroup>
-
-        <Spinner
-            android:id="@+id/spinner_week_override"
-            android:layout_width="match_parent"
-            android:layout_height="48dp" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp"
-            android:background="#26888888" />
-
-        <!-- Раздел 2: Тестовый режим времени -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Тестовый режим времени"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/text_test_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Сейчас используется реальное время"
-            android:textSize="14sp" />
-
-        <Spinner
-            android:id="@+id/spinner_test_day"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="6dp" />
-
+        <!-- Карточка 1: Замена Русский / Литература -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <EditText
-                android:id="@+id/edit_test_hour"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:hint="Часы (0–23)"
-                android:inputType="number"
-                android:maxLength="2" />
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/oneui_settings_card"
+            android:orientation="vertical"
+            android:padding="20dp">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:text=":"
-                android:textSize="20sp"
+                android:text="Русский и Литература"
+                android:textColor="@color/oneui_text_primary"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
-            <EditText
-                android:id="@+id/edit_test_minute"
-                android:layout_width="0dp"
+            <TextView
+                android:id="@+id/text_next_day_info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="На следующий учебный день:"
+                android:textColor="@color/oneui_text_secondary"
+                android:textSize="14sp" />
+
+            <Spinner
+                android:id="@+id/spinner_day_override"
+                android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_weight="1"
-                android:hint="Минуты (0–59)"
-                android:inputType="number"
-                android:maxLength="2" />
+                android:layout_marginTop="2dp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="12dp"
+                android:background="#1FFFFFFF" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="На всю неделю:"
+                android:textColor="@color/oneui_text_secondary"
+                android:textSize="14sp" />
+
+            <RadioGroup
+                android:id="@+id/radio_week_target"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="vertical">
+
+                <RadioButton
+                    android:id="@+id/radio_this_week"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Эта неделя"
+                    android:textColor="@color/oneui_text_primary" />
+
+                <RadioButton
+                    android:id="@+id/radio_next_week"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Следующая неделя"
+                    android:textColor="@color/oneui_text_primary" />
+            </RadioGroup>
+
+            <Spinner
+                android:id="@+id/spinner_week_override"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="2dp" />
         </LinearLayout>
 
+        <!-- Карточка 2: Тестовый режим времени -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/oneui_settings_card"
+            android:orientation="vertical"
+            android:padding="20dp">
 
-            <Button
-                android:id="@+id/btn_apply_test"
-                android:layout_width="0dp"
+            <TextView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:text="Применить тест" />
+                android:text="Тестовый режим времени"
+                android:textColor="@color/oneui_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btn_reset_test"
-                android:layout_width="0dp"
+            <TextView
+                android:id="@+id/text_test_status"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:text="Реальное время" />
+                android:layout_marginTop="6dp"
+                android:text="Сейчас используется реальное время"
+                android:textColor="@color/oneui_text_secondary"
+                android:textSize="14sp" />
+
+            <Spinner
+                android:id="@+id/spinner_test_day"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/edit_test_hour"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:hint="Часы (0–23)"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textColorHint="@color/oneui_text_secondary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:text=":"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/edit_test_minute"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:hint="Минуты (0–59)"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textColorHint="@color/oneui_text_secondary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_apply_test"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Применить" />
+
+                <Button
+                    android:id="@+id/btn_reset_test"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/oneui_secondary_btn"
+                    android:text="Сбросить"
+                    android:textColor="@color/oneui_text_primary" />
+            </LinearLayout>
         </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp"
-            android:background="#26888888" />
-
-        <!-- Раздел 3: Настройки Samsung One UI -->
-        <TextView
+        <!-- Карточка 3: Настройки Samsung One UI -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Надежная работа на Samsung"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:background="@drawable/oneui_settings_card"
+            android:orientation="vertical"
+            android:padding="20dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Чтобы One UI не усыплял виджет между звонками, открой настройки приложения ниже и выбери: Батарея → Без ограничений."
-            android:textSize="13sp" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Надежная работа"
+                android:textColor="@color/oneui_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btn_battery_settings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Открыть настройки батареи" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Чтобы One UI не усыплял виджет между звонками, выбери в настройках: Батарея → Без ограничений."
+                android:textColor="@color/oneui_text_secondary"
+                android:textSize="13sp" />
 
-        <Button
-            android:id="@+id/btn_exact_alarm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Разрешить точные звонки" />
+            <Button
+                android:id="@+id/btn_battery_settings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Открыть настройки батареи" />
+
+            <Button
+                android:id="@+id/btn_exact_alarm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="@color/oneui_secondary_btn"
+                android:text="Разрешить точные звонки"
+                android:textColor="@color/oneui_text_primary" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

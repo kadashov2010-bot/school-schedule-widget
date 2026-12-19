@@ -6,10 +6,13 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
-import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
 import android.widget.RemoteViews
@@ -58,6 +61,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_UPDATE_WIDGET = "com.schedule.widget.ACTION_UPDATE_WIDGET"
 
+        private val COLOR_TIME_MUTED = Color.parseColor("#A89B8E")
+        private val COLOR_SUBJECT_NORMAL = Color.parseColor("#F5EFE8")
+        private val COLOR_ACCENT_CURRENT = Color.parseColor("#F09544")
+
         private val rowViewIds = intArrayOf(
             R.id.lesson_row_1,
             R.id.lesson_row_2,
@@ -87,49 +94,63 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val prefs = WidgetPrefs(context)
             val now = prefs.getEffectiveNow()
             val state = ScheduleData.buildDisplayState(now, prefs)
-            val theme = GlassBackgroundRenderer.render(context, prefs)
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
 
-            // Фон и разделитель
-            views.setImageViewBitmap(R.id.widget_bg_image, theme.backgroundBitmap)
-            views.setInt(R.id.widget_divider, "setBackgroundColor", theme.dividerColor)
-
-            // Левая часть: список всех уроков дня (номер + время начала + название)
+            // Левая часть: мягкая иерархия (время тусклее и чуть мельче, предмет ярче)
             for (i in rowViewIds.indices) {
                 val viewId = rowViewIds[i]
                 if (i < state.lessons.size) {
                     val item = state.lessons[i]
-                    val line = "${item.number}  ${item.startFormatted}  ${item.shortName}"
-                    val styled = SpannableString(line)
+                    val prefix = "${item.number}  ${item.startFormatted}   "
+                    val subject = item.shortName
+
+                    val sb = SpannableStringBuilder()
+                    sb.append(prefix)
+                    sb.setSpan(
+                        ForegroundColorSpan(if (item.isCurrent) COLOR_ACCENT_CURRENT else COLOR_TIME_MUTED),
+                        0,
+                        prefix.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    sb.setSpan(
+                        RelativeSizeSpan(0.88f),
+                        0,
+                        prefix.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+
+                    val subjectStart = sb.length
+                    sb.append(subject)
+                    sb.setSpan(
+                        ForegroundColorSpan(if (item.isCurrent) COLOR_ACCENT_CURRENT else COLOR_SUBJECT_NORMAL),
+                        subjectStart,
+                        sb.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+
                     if (item.isCurrent) {
-                        styled.setSpan(
+                        sb.setSpan(
                             StyleSpan(Typeface.BOLD),
                             0,
-                            line.length,
+                            sb.length,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
-                        views.setTextColor(viewId, theme.primaryTextColor)
-                    } else {
-                        views.setTextColor(viewId, theme.secondaryTextColor)
                     }
-                    views.setTextViewText(viewId, styled)
+
+                    views.setTextViewText(viewId, sb)
                     views.setViewVisibility(viewId, View.VISIBLE)
                 } else {
                     views.setViewVisibility(viewId, View.GONE)
                 }
             }
 
-            // Правая часть: заголовок, следующий урок / обед, подпись
+            // Правая карточка
             views.setTextViewText(R.id.right_label, state.rightLabel)
-            views.setTextColor(R.id.right_label, theme.secondaryTextColor)
-
             views.setTextViewText(R.id.right_main, state.rightMain)
-            views.setTextColor(R.id.right_main, theme.primaryTextColor)
 
             if (!state.rightSub.isNullOrBlank()) {
                 views.setTextViewText(R.id.right_sub, state.rightSub)
-                views.setTextColor(R.id.right_sub, theme.secondaryTextColor)
                 views.setViewVisibility(R.id.right_sub, View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.right_sub, View.GONE)
