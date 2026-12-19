@@ -47,6 +47,28 @@ class WidgetPrefs(context: Context) {
         get() = prefs.getInt(KEY_OPACITY, 45).coerceIn(0, 100)
         set(value) = prefs.edit().putInt(KEY_OPACITY, value.coerceIn(0, 100)).apply()
 
+    // Масштаб шрифта в виджете (75% .. 135%)
+    var textScalePercent: Int
+        get() = prefs.getInt(KEY_TEXT_SCALE, 100).coerceIn(75, 135)
+        set(value) = prefs.edit().putInt(KEY_TEXT_SCALE, value.coerceIn(75, 135)).apply()
+
+    // Кабинеты по названию предмета (ключ — shortName)
+    fun getRoom(subjectKey: String): String? {
+        val raw = prefs.getString("$KEY_ROOM_PREFIX$subjectKey", null)?.trim()
+        return if (raw.isNullOrEmpty()) null else raw
+    }
+
+    fun setRoom(subjectKey: String, room: String?) {
+        val cleaned = room?.trim()
+        val editor = prefs.edit()
+        if (cleaned.isNullOrEmpty()) {
+            editor.remove("$KEY_ROOM_PREFIX$subjectKey")
+        } else {
+            editor.putString("$KEY_ROOM_PREFIX$subjectKey", cleaned)
+        }
+        editor.apply()
+    }
+
     // Переопределение Русский/Литература на конкретный день
     var dayOverrideDateIso: String?
         get() = prefs.getString(KEY_DAY_OVERRIDE_DATE, null)
@@ -58,7 +80,7 @@ class WidgetPrefs(context: Context) {
         }.getOrDefault(RusLitMode.DEFAULT)
         set(value) = prefs.edit().putString(KEY_DAY_OVERRIDE_MODE, value.name).apply()
 
-    // Переопределение Русский/Литература на неделю (хранится понедельник нужной недели)
+    // Переопределение Русский/Литература на неделю
     var weekOverrideMondayIso: String?
         get() = prefs.getString(KEY_WEEK_OVERRIDE_MONDAY, null)
         set(value) = prefs.edit().putString(KEY_WEEK_OVERRIDE_MONDAY, value).apply()
@@ -121,6 +143,8 @@ class WidgetPrefs(context: Context) {
         private const val KEY_GLASS_STYLE = "glass_style"
         private const val KEY_TEXT_COLOR = "text_color"
         private const val KEY_OPACITY = "opacity"
+        private const val KEY_TEXT_SCALE = "text_scale_percent"
+        private const val KEY_ROOM_PREFIX = "room_"
         private const val KEY_DAY_OVERRIDE_DATE = "day_override_date"
         private const val KEY_DAY_OVERRIDE_MODE = "day_override_mode"
         private const val KEY_WEEK_OVERRIDE_MONDAY = "week_override_monday"

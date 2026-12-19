@@ -1,6 +1,7 @@
 package com.schedule.widget
 
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -29,19 +30,20 @@ data class Lesson(
     val kind: SubjectKind = SubjectKind.REGULAR
 )
 
-data class ResolvedLesson(
-    val number: Int,
-    val startFormatted: String,
-    val fullName: String,
+data class LaterLessonItem(
     val shortName: String,
-    val isCurrent: Boolean
+    val room: String?
 )
 
 data class WidgetDisplayState(
-    val lessons: List<ResolvedLesson>,
-    val rightLabel: String,
-    val rightMain: String,
-    val rightSub: String?
+    val laterItems: List<LaterLessonItem>,
+    val laterEmptyText: String,
+    val nextLabel: String,
+    val nextTitle: String,
+    val nextMeta: String?,
+    val afterLabel: String,
+    val afterTitle: String,
+    val afterMeta: String?
 )
 
 object ScheduleData {
@@ -59,6 +61,7 @@ object ScheduleData {
 
     val bellBoundaryTimes: List<LocalTime> = listOf(
         LocalTime.of(0, 1),
+        LocalTime.of(8, 0),
         LocalTime.of(9, 0), LocalTime.of(9, 45),
         LocalTime.of(10, 0), LocalTime.of(10, 45),
         LocalTime.of(11, 0), LocalTime.of(11, 45),
@@ -119,6 +122,13 @@ object ScheduleData {
         )
     )
 
+    // Уникальные предметы для настройки кабинетов
+    val allSubjectKeys: List<String> = baseSchedule.values
+        .flatten()
+        .map { it.shortName }
+        .distinct()
+        .sorted()
+
     fun nextSchoolDate(from: LocalDate): LocalDate {
         var d = from.plusDays(1)
         while (d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY) {
@@ -175,136 +185,191 @@ object ScheduleData {
         return raw.map { applyRusLitOverride(it, activeMode) }
     }
 
+    private fun formatMinutesPhrase(minutes: Long): String {
+        val m = minutes.coerceAtLeast(1)
+        val mod100 = (m % 100).toInt()
+        val mod10 = (m % 10).toInt()
+        val word = when {
+            mod100 in 11..14 -> "минут"
+            mod10 == 1 -> "минуту"
+            mod10 in 2..4 -> "минуты"
+            else -> "минут"
+        }
+        return "через $m$word"
+    }
+
+    private fun minutesBetween(from: LocalTime, to: LocalTime): Long {
+        val seconds = Duration.between(from, to).seconds
+        if (seconds <= 0) return 0
+        return (seconds + 59) / 60
+    }
+
+    private fun formatNextMeta(timeText: String, room: String?): String {
+        return if (!room.isNullOrBlank()) "$timeText · каб. $room" else timeText
+    }
+
+    private fun formatAfterMeta(room: String?, startTime: String): String {
+        return if (!room.isNullOrBlank()) "кабинет $room,$startTime" else startTime
+    }
+
+    private fun takeLaterItems(
+        lessons: List<Lesson>,
+        fromIndex: Int,
+        prefs: WidgetPrefs
+    ): List<LaterLessonItem> {
+        if (fromIndex >= lessons.size) return emptyList()
+        val endIndex = minOf(fromIndex + 3, lessons.size)
+        return lessons.subList(fromIndex, endIndex).map { lesson ->
+            LaterLessonItem(
+                shortName = lesson.shortName,
+                room = prefs.getRoom(lesson.shortName)
+            )
+        }
+    }
+
+    private fun buildNextDayState(
+        nextDayLabel: String,
+        lessons: List<Lesson>,
+        prefs: WidgetPrefs
+    ): WidgetDisplayState {
+        val first = lessons.getOrNull(0)
+        val second = lessons.getOrNull(1)
+        val firstRoom = first?.let { prefs.getRoom(it.shortName) }
+        val secondRoom = second?.let { prefs.getRoom(it.shortName) }
+
+        return WidgetDisplayState(
+            laterItems = takeLaterItems(lessons, 1, prefs),
+            laterEmptyText = "Уроков нет",
+            nextLabel = nextDayLabel,
+            nextTitle = first?.fullName ?: "—",
+            nextMeta = formatNextMeta("в \${bells[0].startFormatted}", firstRoom),
+            afterLabel = "После",
+            afterTitle = second?.fullName ?: "Конец дня",
+            afterMeta = second?.let { formatAfterMeta(secondRoom, bells[1].startFormatted) }
+        )
+    }
+
     fun buildDisplayState(now: LocalDateTime, prefs: WidgetPrefs): WidgetDisplayState {
         val today = now.toLocalDate()
         val time = now.toLocalTime()
         val dayOfWeek = today.dayOfWeek
 
-        // Выходные: показываем расписание на понедельник
+        // Выходные: показываем понедельник
         if (dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY) {
-            val mondayDate = nextSchoolDate(today)
-            val mondayLessons = lessonsForDate(mondayDate, prefs)
-            val resolved = mondayLessons.map { lesson ->
-                val slot = bells[lesson.number - 1]
-                ResolvedLesson(
-                    number = lesson.number,
-                    startFormatted = slot.startFormatted,
-                    fullName = lesson.fullName,
-                    shortName = lesson.shortName,
-                    isCurrent = false
-                )
-            }
-            val firstName = mondayLessons.firstOrNull()?.fullName ?: "—"
-            return WidgetDisplayState(
-                lessons = resolved,
-                rightLabel = "В понедельник",
-                rightMain = firstName,
-                rightSub = "1 урок в 09:00"
-            )
+            val mondayLessons = lessonsForDate(nextSchoolDate(today), prefs)
+            return buildNextDayState("В понедельник", mondayLessons, prefs)
         }
 
         val todayLessons = lessonsForDate(today, prefs)
         val lessonCount = todayLessons.size
         val lastSlot = bells[lessonCount - 1]
 
-        // Определяем текущий идущий урок (если сейчас урок)
-        var currentLessonNumber: Int? = null
+        val nextDay = nextSchoolDate(today)
+        val nextDayLessons = lessonsForDate(nextDay, prefs)
+        val nextDayLabel = if (dayOfWeek == DayOfWeek.FRIDAY) "В понедельник" else "Завтра"
+
+        // 1. После окончания последнего урока дня
+        if (!time.isBefore(lastSlot.end)) {
+            return buildNextDayState(nextDayLabel, nextDayLessons, prefs)
+        }
+
+        // 2. Утром до 09:00
+        if (time.isBefore(bells[0].start)) {
+            val first = todayLessons[0]
+            val second = todayLessons.getOrNull(1)
+            val mins = minutesBetween(time, bells[0].start)
+            val timePart = if (mins <= 60) formatMinutesPhrase(mins) else "в \${bells[0].startFormatted}"
+
+            return WidgetDisplayState(
+                laterItems = takeLaterItems(todayLessons, 1, prefs),
+                laterEmptyText = "Уроков больше нет",
+                nextLabel = "Следующий",
+                nextTitle = first.fullName,
+                nextMeta = formatNextMeta(timePart, prefs.getRoom(first.shortName)),
+                afterLabel = "После",
+                afterTitle = second?.fullName ?: "Конец дня",
+                afterMeta = second?.let { formatAfterMeta(prefs.getRoom(it.shortName), bells[1].startFormatted) }
+            )
+        }
+
+        // 3. Во время 6-го урока (14:00–14:45), когда есть 7-й урок -> следующий Обед (14:45), после — 7-й урок
+        val slot6 = bells[5]
+        val slot7 = bells[6]
+        if (!time.isBefore(slot6.start) && time.isBefore(slot6.end) && lessonCount >= 7) {
+            val seventh = todayLessons[6]
+            val minsToLunch = minutesBetween(time, slot6.end)
+            return WidgetDisplayState(
+                laterItems = takeLaterItems(todayLessons, 6, prefs),
+                laterEmptyText = "Уроков больше нет",
+                nextLabel = "Следующий",
+                nextTitle = "Обед",
+                nextMeta = formatMinutesPhrase(minsToLunch),
+                afterLabel = "После",
+                afterTitle = seventh.fullName,
+                afterMeta = formatAfterMeta(prefs.getRoom(seventh.shortName), slot7.startFormatted)
+            )
+        }
+
+        // Определяем текущий идущий урок
+        var currentIndex: Int? = null
         for (i in 0 until lessonCount) {
             val slot = bells[i]
             if (!time.isBefore(slot.start) && time.isBefore(slot.end)) {
-                currentLessonNumber = slot.number
+                currentIndex = i
                 break
             }
         }
 
-        val resolvedLessons = todayLessons.map { lesson ->
-            val slot = bells[lesson.number - 1]
-            ResolvedLesson(
-                number = lesson.number,
-                startFormatted = slot.startFormatted,
-                fullName = lesson.fullName,
-                shortName = lesson.shortName,
-                isCurrent = (lesson.number == currentLessonNumber)
-            )
-        }
-
-        val nextDay = nextSchoolDate(today)
-        val nextDayFirst = lessonsForDate(nextDay, prefs).firstOrNull()?.fullName ?: "—"
-        val nextDayPrefix = if (dayOfWeek == DayOfWeek.FRIDAY) "Пн" else "Завтра"
-
-        // 1. Утром до 09:00
-        if (time.isBefore(bells[0].start)) {
+        // 4. Во время последнего урока дня
+        if (currentIndex == lessonCount - 1) {
+            val minsToEnd = minutesBetween(time, lastSlot.end)
+            val nextFirst = nextDayLessons.firstOrNull()
             return WidgetDisplayState(
-                lessons = resolvedLessons,
-                rightLabel = "Следующий",
-                rightMain = todayLessons[0].fullName,
-                rightSub = "в 09:00"
+                laterItems = emptyList(),
+                laterEmptyText = "Последний урок",
+                nextLabel = "После урока",
+                nextTitle = "Конец дня",
+                nextMeta = formatMinutesPhrase(minsToEnd),
+                afterLabel = nextDayLabel,
+                afterTitle = nextFirst?.fullName ?: "—",
+                afterMeta = nextFirst?.let {
+                    formatAfterMeta(prefs.getRoom(it.shortName), bells[0].startFormatted)
+                }
             )
         }
 
-        // 2. После окончания последнего урока дня
-        if (!time.isBefore(lastSlot.end)) {
-            return WidgetDisplayState(
-                lessons = resolvedLessons,
-                rightLabel = "Уроки окончены",
-                rightMain = "$nextDayPrefix: $nextDayFirst",
-                rightSub = "1 урок в 09:00"
-            )
+        // 5. Находим индекс следующего урока (во время урока или перемены, включая обед 14:45–15:00)
+        val nextIndex: Int = if (currentIndex != null) {
+            currentIndex + 1
+        } else {
+            (0 until lessonCount).firstOrNull { time.isBefore(bells[it].start) } ?: lessonCount
         }
 
-        // 3. Во время 6-го урока (14:00–14:45) и во время обеденной перемены (14:45–15:00)
-        val slot6 = bells[5]
-        val slot7 = bells[6]
-        if (!time.isBefore(slot6.start) && time.isBefore(slot7.start) && lessonCount >= 7) {
-            val seventhLesson = todayLessons[6].fullName
-            return WidgetDisplayState(
-                lessons = resolvedLessons,
-                rightLabel = "Следующий",
-                rightMain = "Обед",
-                rightSub = "далее: $seventhLesson"
-            )
+        if (nextIndex >= lessonCount) {
+            return buildNextDayState(nextDayLabel, nextDayLessons, prefs)
         }
 
-        // 4. Во время последнего урока дня (7-го в пн/вт/пт или 8-го в ср/чт)
-        if (currentLessonNumber == lessonCount) {
-            return WidgetDisplayState(
-                lessons = resolvedLessons,
-                rightLabel = "После урока",
-                rightMain = "Конец дня",
-                rightSub = "$nextDayPrefix: $nextDayFirst"
-            )
-        }
+        val nextLesson = todayLessons[nextIndex]
+        val nextSlot = bells[nextIndex]
+        val minsToNext = minutesBetween(time, nextSlot.start)
 
-        // 5. Во время любого другого урока (показываем следующий по номеру)
-        if (currentLessonNumber != null) {
-            val nextLesson = todayLessons[currentLessonNumber]
-            val nextSlot = bells[currentLessonNumber]
-            return WidgetDisplayState(
-                lessons = resolvedLessons,
-                rightLabel = "Следующий",
-                rightMain = nextLesson.fullName,
-                rightSub = "в ${nextSlot.startFormatted}"
-            )
-        }
-
-        // 6. Во время обычной перемены (ищем ближайший урок, который еще не начался)
-        for (i in 0 until lessonCount) {
-            val slot = bells[i]
-            if (time.isBefore(slot.start)) {
-                return WidgetDisplayState(
-                    lessons = resolvedLessons,
-                    rightLabel = "Следующий",
-                    rightMain = todayLessons[i].fullName,
-                    rightSub = "в ${slot.startFormatted}"
-                )
-            }
-        }
+        val afterIndex = nextIndex + 1
+        val afterLesson = todayLessons.getOrNull(afterIndex)
+        val afterSlot = bells.getOrNull(afterIndex)
 
         return WidgetDisplayState(
-            lessons = resolvedLessons,
-            rightLabel = "Уроки окончены",
-            rightMain = "$nextDayPrefix: $nextDayFirst",
-            rightSub = "1 урок в 09:00"
+            laterItems = takeLaterItems(todayLessons, afterIndex, prefs),
+            laterEmptyText = "Уроков больше нет",
+            nextLabel = "Следующий",
+            nextTitle = nextLesson.fullName,
+            nextMeta = formatNextMeta(formatMinutesPhrase(minsToNext), prefs.getRoom(nextLesson.shortName)),
+            afterLabel = "После",
+            afterTitle = afterLesson?.fullName ?: "Конец дня",
+            afterMeta = if (afterLesson != null && afterSlot != null) {
+                formatAfterMeta(prefs.getRoom(afterLesson.shortName), afterSlot.startFormatted)
+            } else {
+                null
+            }
         )
     }
 }

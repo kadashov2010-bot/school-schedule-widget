@@ -5,8 +5,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import java.time.DayOfWeek
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 object AlarmScheduler {
 
@@ -71,16 +74,25 @@ object AlarmScheduler {
 
     private fun computeNextTriggerMillis(now: LocalDateTime): Long {
         val today = now.toLocalDate()
-        val currentTime = now.toLocalTime()
+        val time = now.toLocalTime()
+        val isWeekday = today.dayOfWeek != DayOfWeek.SATURDAY && today.dayOfWeek != DayOfWeek.SUNDAY
 
-        for (boundary in ScheduleData.bellBoundaryTimes) {
-            if (boundary.isAfter(currentTime)) {
-                val target = LocalDateTime.of(today, boundary)
-                return target.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1000L
-            }
+        // В учебное время (будни 08:00–16:21) обновляем виджет каждую минуту, чтобы точно тикало "через X минут"
+        val schoolStart = LocalTime.of(8, 0)
+        val schoolEnd = LocalTime.of(16, 21)
+        if (isWeekday && !time.isBefore(schoolStart) && time.isBefore(schoolEnd)) {
+            val nextMinute = now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
+            return nextMinute.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() + 500L
         }
 
-        val tomorrowBoundary = LocalDateTime.of(today.plusDays(1), ScheduleData.bellBoundaryTimes.first())
-        return tomorrowBoundary.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1000L
+        // Если сегодня будний день и ещё до 08:00 — просыпаемся ровно в 08:00
+        if (isWeekday && time.isBefore(schoolStart)) {
+            val target = LocalDateTime.of(today, schoolStart)
+            return target.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() + 500L
+        }
+
+        // В остальных случаях просыпаемся в 00:01 следующего дня
+        val tomorrow = LocalDateTime.of(today.plusDays(1), LocalTime.of(0, 1))
+        return tomorrow.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() + 500L
     }
 }

@@ -15,6 +15,7 @@ import android.widget.EditText
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -29,6 +30,13 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: WidgetPrefs
     private var isInitializing = true
+
+    private lateinit var textScaleLabel: TextView
+    private lateinit var seekTextScale: SeekBar
+
+    private lateinit var spinnerRoomSubject: Spinner
+    private lateinit var editRoomNumber: EditText
+    private lateinit var btnSaveRoom: Button
 
     private lateinit var textNextDayInfo: TextView
     private lateinit var spinnerDayOverride: Spinner
@@ -48,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnExactAlarm: Button
 
     private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM")
+    private val subjectKeys = ScheduleData.allSubjectKeys
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,6 +84,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
+        textScaleLabel = findViewById(R.id.text_scale_label)
+        seekTextScale = findViewById(R.id.seek_text_scale)
+
+        spinnerRoomSubject = findViewById(R.id.spinner_room_subject)
+        editRoomNumber = findViewById(R.id.edit_room_number)
+        btnSaveRoom = findViewById(R.id.btn_save_room)
+
         textNextDayInfo = findViewById(R.id.text_next_day_info)
         spinnerDayOverride = findViewById(R.id.spinner_day_override)
         radioWeekTarget = findViewById(R.id.radio_week_target)
@@ -94,6 +110,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun populateInitialState() {
+        // Размер текста: 75..135 с шагом 5 (12 шагов)
+        val savedScale = prefs.textScalePercent
+        val progress = ((savedScale - 75) / 5).coerceIn(0, 12)
+        seekTextScale.progress = progress
+        textScaleLabel.text = "Размер текста в виджете: $savedScale%"
+
+        // Кабинеты
+        refreshRoomSpinner(0)
+        if (subjectKeys.isNotEmpty()) {
+            editRoomNumber.setText(prefs.getRoom(subjectKeys[0]).orEmpty())
+        }
+
+        // Русский / Литература
         val rusLitAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -132,6 +161,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Тестовый режим
         val daysAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -145,7 +175,57 @@ class MainActivity : AppCompatActivity() {
         updateExactAlarmButtonState()
     }
 
+    private fun refreshRoomSpinner(selectedIndex: Int) {
+        val labels = subjectKeys.map { key ->
+            val room = prefs.getRoom(key)
+            if (room != null) "$key — каб. $room" else "$key — не указан"
+        }
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            labels
+        )
+        spinnerRoomSubject.adapter = adapter
+        spinnerRoomSubject.setSelection(selectedIndex.coerceIn(0, (subjectKeys.size - 1).coerceAtLeast(0)))
+    }
+
     private fun setupListeners() {
+        seekTextScale.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val percent = 75 + progress * 5
+                textScaleLabel.text = "Размер текста в виджете: $percent%"
+                if (!isInitializing) {
+                    prefs.textScalePercent = percent
+                    ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        spinnerRoomSubject.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (position in subjectKeys.indices) {
+                    editRoomNumber.setText(prefs.getRoom(subjectKeys[position]).orEmpty())
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        btnSaveRoom.setOnClickListener {
+            val pos = spinnerRoomSubject.selectedItemPosition
+            if (pos !in subjectKeys.indices) return@setOnClickListener
+            val key = subjectKeys[pos]
+            val value = editRoomNumber.text.toString().trim()
+            prefs.setRoom(key, value)
+            refreshRoomSpinner(pos)
+            ScheduleWidgetProvider.updateAllWidgets(this)
+            val msg = if (value.isEmpty()) "Кабинет для «$key» очищен" else "Сохранено: $key — каб. $value"
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+
         spinnerDayOverride.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (isInitializing) return
