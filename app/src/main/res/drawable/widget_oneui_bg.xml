@@ -1,10 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <gradient
-        android:angle="270"
-        android:centerColor="#2B211A"
-        android:endColor="#1D1611"
-        android:startColor="#3F3126" />
-    <corners android:radius="@dimen/widget_bg_radius" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Светящаяся кромка по системному контуру -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:centerColor="#66F09544"
+                android:endColor="#99F09544"
+                android:startColor="#CCFFF4E6" />
+            <corners android:radius="34dp" />
+        </shape>
+    </item>
+
+    <!-- Основной фон виджета -->
+    <item
+        android:bottom="1.5dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#1F1812"
+                android:startColor="#362A20" />
+            <corners android:radius="32.5dp" />
+        </shape>
+    </item>
+
+    <!-- Мягкий верхний блик -->
+    <item
+        android:bottom="1.5dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="#00FFF4E6"
+                android:centerY="0.28"
+                android:endColor="#00000000"
+                android:startColor="#24FFF4E6" />
+            <corners android:radius="32.5dp" />
+        </shape>
+    </item>
+
+</layer-list>

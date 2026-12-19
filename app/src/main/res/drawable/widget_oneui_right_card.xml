@@ -1,26 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Мягкая тень снизу для объёма -->
-    <item android:top="2dp">
+    <!-- Светящаяся кромка плашки "После" -->
+    <item>
         <shape android:shape="rectangle">
-            <solid android:color="#2E000000" />
-            <corners android:radius="@dimen/widget_inner_radius" />
+            <gradient
+                android:angle="315"
+                android:centerColor="#4DF09544"
+                android:endColor="#73F09544"
+                android:startColor="#A6FFF4E6" />
+            <corners android:radius="24dp" />
         </shape>
     </item>
 
-    <!-- Плашка "После" с мягким светом сверху и ровной кромкой -->
-    <item android:bottom="2dp">
+    <!-- Заливка плашки -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:centerColor="#3C2F25"
-                android:endColor="#31261E"
-                android:startColor="#4C3C2F" />
-            <stroke
-                android:width="1dp"
-                android:color="#28FFF0E0" />
-            <corners android:radius="@dimen/widget_inner_radius" />
+                android:endColor="#342820"
+                android:startColor="#47382C" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+
+    <!-- Верхний объёмный блик -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="#00FFF4E6"
+                android:centerY="0.30"
+                android:endColor="#00000000"
+                android:startColor="#20FFF4E6" />
+            <corners android:radius="23dp" />
         </shape>
     </item>
 
