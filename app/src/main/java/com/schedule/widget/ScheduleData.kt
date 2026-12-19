@@ -76,18 +76,18 @@ object ScheduleData {
 
     private val baseSchedule: Map<DayOfWeek, List<Lesson>> = mapOf(
         DayOfWeek.MONDAY to listOf(
-            Lesson(1, "РоВ", "РоВ"),
+            Lesson(1, "Разговоры о важном", "Разговоры о важном"),
             Lesson(2, "Алгебра", "Алгебра"),
             Lesson(3, "Химия", "Химия"),
-            Lesson(4, "Физ-ра", "Физ-ра"),
+            Lesson(4, "Физкультура", "Физкультура"),
             Lesson(5, "Биология", "Биология"),
             Lesson(6, "ОБЖ", "ОБЖ"),
             Lesson(7, "Английский", "Английский")
         ),
         DayOfWeek.TUESDAY to listOf(
-            Lesson(1, "Русский язык", "Русский", SubjectKind.RUSSIAN),
-            Lesson(2, "Русский", "Русский", SubjectKind.RUSSIAN),
-            Lesson(3, "Обществознание", "Общество"),
+            Lesson(1, "Русский язык", "Русский язык", SubjectKind.RUSSIAN),
+            Lesson(2, "Русский язык", "Русский язык", SubjectKind.RUSSIAN),
+            Lesson(3, "Обществознание", "Обществознание"),
             Lesson(4, "География", "География"),
             Lesson(5, "Физика", "Физика"),
             Lesson(6, "История", "История"),
@@ -98,29 +98,29 @@ object ScheduleData {
             Lesson(2, "Алгебра", "Алгебра"),
             Lesson(3, "Физика", "Физика"),
             Lesson(4, "Английский", "Английский"),
-            Lesson(5, "Информатика", "Инфа"),
+            Lesson(5, "Информатика", "Информатика"),
             Lesson(6, "Геометрия", "Геометрия"),
             Lesson(7, "Литература", "Литература", SubjectKind.LITERATURE),
             Lesson(8, "ОБЖ", "ОБЖ")
         ),
         DayOfWeek.THURSDAY to listOf(
-            Lesson(1, "Информатика", "Инфа"),
-            Lesson(2, "Информатика", "Инфа"),
+            Lesson(1, "Информатика", "Информатика"),
+            Lesson(2, "Информатика", "Информатика"),
             Lesson(3, "Алгебра", "Алгебра"),
             Lesson(4, "Физика", "Физика"),
             Lesson(5, "Английский", "Английский"),
             Lesson(6, "Геометрия", "Геометрия"),
             Lesson(7, "Литература", "Литература", SubjectKind.LITERATURE),
-            Lesson(8, "Билет в будущее", "БвБ")
+            Lesson(8, "Билет в будущее", "Билет в будущее")
         ),
         DayOfWeek.FRIDAY to listOf(
-            Lesson(1, "Информатика", "Инфа"),
-            Lesson(2, "Русский", "Русский", SubjectKind.RUSSIAN),
-            Lesson(3, "Обществознание", "Общество"),
+            Lesson(1, "Информатика", "Информатика"),
+            Lesson(2, "Русский язык", "Русский язык", SubjectKind.RUSSIAN),
+            Lesson(3, "Обществознание", "Обществознание"),
             Lesson(4, "История", "История"),
             Lesson(5, "ВПР", "ВПР"),
             Lesson(6, "Математика", "Математика"),
-            Lesson(7, "Физкультура", "Физ-ра")
+            Lesson(7, "Физкультура", "Физкультура")
         )
     )
 
@@ -153,7 +153,7 @@ object ScheduleData {
         return when (mode) {
             RusLitMode.ALL_RUSSIAN -> lesson.copy(
                 fullName = "Русский язык",
-                shortName = "Русский",
+                shortName = "Русский язык",
                 kind = SubjectKind.RUSSIAN
             )
             RusLitMode.ALL_LITERATURE -> lesson.copy(
@@ -171,7 +171,7 @@ object ScheduleData {
                 } else {
                     lesson.copy(
                         fullName = "Русский язык",
-                        shortName = "Русский",
+                        shortName = "Русский язык",
                         kind = SubjectKind.RUSSIAN
                     )
                 }
