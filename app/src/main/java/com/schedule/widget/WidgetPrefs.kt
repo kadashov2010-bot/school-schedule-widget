@@ -47,10 +47,10 @@ class WidgetPrefs(context: Context) {
         get() = prefs.getInt(KEY_OPACITY, 45).coerceIn(0, 100)
         set(value) = prefs.edit().putInt(KEY_OPACITY, value.coerceIn(0, 100)).apply()
 
-    // Масштаб шрифта в виджете (75% .. 135%)
-    var textScalePercent: Int
-        get() = prefs.getInt(KEY_TEXT_SCALE, 100).coerceIn(75, 135)
-        set(value) = prefs.edit().putInt(KEY_TEXT_SCALE, value.coerceIn(75, 135)).apply()
+    // Базовый размер шрифта в виджете (в sp, от 8 до 40, по умолчанию 16)
+    var baseTextSizeSp: Int
+        get() = prefs.getInt(KEY_BASE_TEXT_SIZE, 16).coerceIn(8, 40)
+        set(value) = prefs.edit().putInt(KEY_BASE_TEXT_SIZE, value.coerceIn(8, 40)).apply()
 
     // Кабинеты по названию предмета (ключ — shortName)
     fun getRoom(subjectKey: String): String? {
@@ -143,7 +143,7 @@ class WidgetPrefs(context: Context) {
         private const val KEY_GLASS_STYLE = "glass_style"
         private const val KEY_TEXT_COLOR = "text_color"
         private const val KEY_OPACITY = "opacity"
-        private const val KEY_TEXT_SCALE = "text_scale_percent"
+        private const val KEY_BASE_TEXT_SIZE = "base_text_size_sp"
         private const val KEY_ROOM_PREFIX = "room_"
         private const val KEY_DAY_OVERRIDE_DATE = "day_override_date"
         private const val KEY_DAY_OVERRIDE_MODE = "day_override_mode"

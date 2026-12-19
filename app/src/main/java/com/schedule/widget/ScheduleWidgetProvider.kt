@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -60,13 +59,25 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_UPDATE_WIDGET = "com.schedule.widget.ACTION_UPDATE_WIDGET"
 
+        private val COLOR_NUMBER = Color.parseColor("#F09544")
         private val COLOR_SUBJECT = Color.parseColor("#F5EFE8")
-        private val COLOR_ROOM = Color.parseColor("#B5A89B")
 
-        private val laterRowIds = intArrayOf(
-            R.id.later_row_1,
-            R.id.later_row_2,
-            R.id.later_row_3
+        private val laterItemIds = intArrayOf(
+            R.id.later_item_1,
+            R.id.later_item_2,
+            R.id.later_item_3
+        )
+
+        private val laterTitleIds = intArrayOf(
+            R.id.later_title_1,
+            R.id.later_title_2,
+            R.id.later_title_3
+        )
+
+        private val laterSubIds = intArrayOf(
+            R.id.later_sub_1,
+            R.id.later_sub_2,
+            R.id.later_sub_3
         )
 
         fun updateAllWidgets(context: Context) {
@@ -87,69 +98,73 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val prefs = WidgetPrefs(context)
             val now = prefs.getEffectiveNow()
             val state = ScheduleData.buildDisplayState(now, prefs)
-            val scale = prefs.textScalePercent / 100f
+            val base = prefs.baseTextSizeSp.toFloat()
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
 
-            // Применяем выбранный пользователем масштаб шрифта
-            views.setTextViewTextSize(R.id.later_header, TypedValue.COMPLEX_UNIT_SP, 13f * scale)
-            views.setTextViewTextSize(R.id.later_empty, TypedValue.COMPLEX_UNIT_SP, 13f * scale)
-            for (id in laterRowIds) {
-                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, 14f * scale)
+            // Применяем базовый размер шрифта (всё масштабируется от введённого числа)
+            views.setTextViewTextSize(R.id.later_header, TypedValue.COMPLEX_UNIT_SP, base * 1.15f)
+            views.setTextViewTextSize(R.id.later_empty, TypedValue.COMPLEX_UNIT_SP, base * 0.90f)
+            for (i in laterTitleIds.indices) {
+                views.setTextViewTextSize(laterTitleIds[i], TypedValue.COMPLEX_UNIT_SP, base)
+                views.setTextViewTextSize(laterSubIds[i], TypedValue.COMPLEX_UNIT_SP, base * 0.80f)
             }
-            views.setTextViewTextSize(R.id.next_label, TypedValue.COMPLEX_UNIT_SP, 12f * scale)
-            views.setTextViewTextSize(R.id.next_title, TypedValue.COMPLEX_UNIT_SP, 18f * scale)
-            views.setTextViewTextSize(R.id.next_meta, TypedValue.COMPLEX_UNIT_SP, 12f * scale)
-            views.setTextViewTextSize(R.id.after_label, TypedValue.COMPLEX_UNIT_SP, 11f * scale)
-            views.setTextViewTextSize(R.id.after_title, TypedValue.COMPLEX_UNIT_SP, 14f * scale)
-            views.setTextViewTextSize(R.id.after_meta, TypedValue.COMPLEX_UNIT_SP, 11f * scale)
 
-            // Левая колонка: 3 урока после следующего
+            views.setTextViewTextSize(R.id.next_label, TypedValue.COMPLEX_UNIT_SP, base * 1.15f)
+            views.setTextViewTextSize(R.id.next_title, TypedValue.COMPLEX_UNIT_SP, base * 1.38f)
+            views.setTextViewTextSize(R.id.next_meta, TypedValue.COMPLEX_UNIT_SP, base * 0.86f)
+
+            views.setTextViewTextSize(R.id.after_label, TypedValue.COMPLEX_UNIT_SP, base * 0.78f)
+            views.setTextViewTextSize(R.id.after_title, TypedValue.COMPLEX_UNIT_SP, base)
+            views.setTextViewTextSize(R.id.after_meta, TypedValue.COMPLEX_UNIT_SP, base * 0.80f)
+
+            // Левая колонка: 3 урока (номер + предмет в верхней строке, время + кабинет в нижней)
             if (state.laterItems.isEmpty()) {
-                for (id in laterRowIds) {
+                for (id in laterItemIds) {
                     views.setViewVisibility(id, View.GONE)
                 }
                 views.setTextViewText(R.id.later_empty, state.laterEmptyText)
                 views.setViewVisibility(R.id.later_empty, View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.later_empty, View.GONE)
-                for (i in laterRowIds.indices) {
-                    val viewId = laterRowIds[i]
+                for (i in laterItemIds.indices) {
                     if (i < state.laterItems.size) {
                         val item = state.laterItems[i]
-                        val sb = SpannableStringBuilder()
-                        sb.append(item.shortName)
-                        sb.setSpan(
-                            ForegroundColorSpan(COLOR_SUBJECT),
+
+                        val numPrefix = "${item.number}. "
+                        val titleSb = SpannableStringBuilder()
+                        titleSb.append(numPrefix)
+                        titleSb.setSpan(
+                            ForegroundColorSpan(COLOR_NUMBER),
                             0,
-                            sb.length,
+                            numPrefix.length,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
-                        if (!item.room.isNullOrBlank()) {
-                            val roomStart = sb.length
-                            sb.append(" каб.${item.room}")
-                            sb.setSpan(
-                                ForegroundColorSpan(COLOR_ROOM),
-                                roomStart,
-                                sb.length,
-                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                            )
-                            sb.setSpan(
-                                RelativeSizeSpan(0.88f),
-                                roomStart,
-                                sb.length,
-                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                            )
+                        val nameStart = titleSb.length
+                        titleSb.append(item.shortName)
+                        titleSb.setSpan(
+                            ForegroundColorSpan(COLOR_SUBJECT),
+                            nameStart,
+                            titleSb.length,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+
+                        val subText = if (!item.room.isNullOrBlank()) {
+                            "${item.startFormatted} · каб. ${item.room}"
+                        } else {
+                            item.startFormatted
                         }
-                        views.setTextViewText(viewId, sb)
-                        views.setViewVisibility(viewId, View.VISIBLE)
+
+                        views.setTextViewText(laterTitleIds[i], titleSb)
+                        views.setTextViewText(laterSubIds[i], subText)
+                        views.setViewVisibility(laterItemIds[i], View.VISIBLE)
                     } else {
-                        views.setViewVisibility(viewId, View.GONE)
+                        views.setViewVisibility(laterItemIds[i], View.GONE)
                     }
                 }
             }
 
-            // Правая верхняя часть: следующий урок
+            // Правая верхняя часть: заголовок + следующий урок
             views.setTextViewText(R.id.next_label, state.nextLabel)
             views.setTextViewText(R.id.next_title, state.nextTitle)
             if (!state.nextMeta.isNullOrBlank()) {

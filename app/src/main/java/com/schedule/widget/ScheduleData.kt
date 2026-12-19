@@ -31,7 +31,9 @@ data class Lesson(
 )
 
 data class LaterLessonItem(
+    val number: Int,
     val shortName: String,
+    val startFormatted: String,
     val room: String?
 )
 
@@ -122,7 +124,6 @@ object ScheduleData {
         )
     )
 
-    // Уникальные предметы для настройки кабинетов
     val allSubjectKeys: List<String> = baseSchedule.values
         .flatten()
         .map { it.shortName }
@@ -195,7 +196,7 @@ object ScheduleData {
             mod10 in 2..4 -> "минуты"
             else -> "минут"
         }
-        return "через $m$word"
+        return "через $m $word"
     }
 
     private fun minutesBetween(from: LocalTime, to: LocalTime): Long {
@@ -209,7 +210,7 @@ object ScheduleData {
     }
 
     private fun formatAfterMeta(room: String?, startTime: String): String {
-        return if (!room.isNullOrBlank()) "кабинет $room,$startTime" else startTime
+        return if (!room.isNullOrBlank()) "кабинет $room, $startTime" else startTime
     }
 
     private fun takeLaterItems(
@@ -220,8 +221,11 @@ object ScheduleData {
         if (fromIndex >= lessons.size) return emptyList()
         val endIndex = minOf(fromIndex + 3, lessons.size)
         return lessons.subList(fromIndex, endIndex).map { lesson ->
+            val startTime = bells.getOrNull(lesson.number - 1)?.startFormatted ?: ""
             LaterLessonItem(
+                number = lesson.number,
                 shortName = lesson.shortName,
+                startFormatted = startTime,
                 room = prefs.getRoom(lesson.shortName)
             )
         }
@@ -242,7 +246,7 @@ object ScheduleData {
             laterEmptyText = "Уроков нет",
             nextLabel = nextDayLabel,
             nextTitle = first?.fullName ?: "—",
-            nextMeta = formatNextMeta("в \${bells[0].startFormatted}", firstRoom),
+            nextMeta = formatNextMeta("в ${bells[0].startFormatted}", firstRoom),
             afterLabel = "После",
             afterTitle = second?.fullName ?: "Конец дня",
             afterMeta = second?.let { formatAfterMeta(secondRoom, bells[1].startFormatted) }
@@ -278,7 +282,7 @@ object ScheduleData {
             val first = todayLessons[0]
             val second = todayLessons.getOrNull(1)
             val mins = minutesBetween(time, bells[0].start)
-            val timePart = if (mins <= 60) formatMinutesPhrase(mins) else "в \${bells[0].startFormatted}"
+            val timePart = if (mins <= 60) formatMinutesPhrase(mins) else "в ${bells[0].startFormatted}"
 
             return WidgetDisplayState(
                 laterItems = takeLaterItems(todayLessons, 1, prefs),
@@ -292,7 +296,7 @@ object ScheduleData {
             )
         }
 
-        // 3. Во время 6-го урока (14:00–14:45), когда есть 7-й урок -> следующий Обед (14:45), после — 7-й урок
+        // 3. Во время 6-го урока (14:00–14:45), когда есть 7-й урок -> следующий Обед, после — 7-й урок
         val slot6 = bells[5]
         val slot7 = bells[6]
         if (!time.isBefore(slot6.start) && time.isBefore(slot6.end) && lessonCount >= 7) {
@@ -338,7 +342,7 @@ object ScheduleData {
             )
         }
 
-        // 5. Находим индекс следующего урока (во время урока или перемены, включая обед 14:45–15:00)
+        // 5. Индекс следующего урока (во время урока или перемены)
         val nextIndex: Int = if (currentIndex != null) {
             currentIndex + 1
         } else {

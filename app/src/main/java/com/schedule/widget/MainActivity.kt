@@ -15,7 +15,6 @@ import android.widget.EditText
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -31,8 +30,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: WidgetPrefs
     private var isInitializing = true
 
-    private lateinit var textScaleLabel: TextView
-    private lateinit var seekTextScale: SeekBar
+    private lateinit var editTextSize: EditText
+    private lateinit var btnApplyTextSize: Button
 
     private lateinit var spinnerRoomSubject: Spinner
     private lateinit var editRoomNumber: EditText
@@ -84,8 +83,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
-        textScaleLabel = findViewById(R.id.text_scale_label)
-        seekTextScale = findViewById(R.id.seek_text_scale)
+        editTextSize = findViewById(R.id.edit_text_size)
+        btnApplyTextSize = findViewById(R.id.btn_apply_text_size)
 
         spinnerRoomSubject = findViewById(R.id.spinner_room_subject)
         editRoomNumber = findViewById(R.id.edit_room_number)
@@ -110,11 +109,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun populateInitialState() {
-        // Размер текста: 75..135 с шагом 5 (12 шагов)
-        val savedScale = prefs.textScalePercent
-        val progress = ((savedScale - 75) / 5).coerceIn(0, 12)
-        seekTextScale.progress = progress
-        textScaleLabel.text = "Размер текста в виджете: $savedScale%"
+        // Размер текста (числом)
+        editTextSize.setText(prefs.baseTextSizeSp.toString())
 
         // Кабинеты
         refreshRoomSpinner(0)
@@ -190,19 +186,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        seekTextScale.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val percent = 75 + progress * 5
-                textScaleLabel.text = "Размер текста в виджете: $percent%"
-                if (!isInitializing) {
-                    prefs.textScalePercent = percent
-                    ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
-                }
+        btnApplyTextSize.setOnClickListener {
+            val size = editTextSize.text.toString().trim().toIntOrNull()
+            if (size == null || size !in 8..40) {
+                Toast.makeText(this, "Введи число от 8 до 40", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
+            prefs.baseTextSizeSp = size
+            ScheduleWidgetProvider.updateAllWidgets(this)
+            Toast.makeText(this, "Размер шрифта: $size", Toast.LENGTH_SHORT).show()
+        }
 
         spinnerRoomSubject.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
