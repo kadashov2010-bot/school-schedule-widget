@@ -1,0 +1,312 @@
+package com.schedule.widget
+
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var prefs: WidgetPrefs
+    private var isInitializing = true
+
+    private lateinit var radioGlassStyle: RadioGroup
+    private lateinit var radioTextColor: RadioGroup
+    private lateinit var seekOpacity: SeekBar
+    private lateinit var textOpacityValue: TextView
+
+    private lateinit var textNextDayInfo: TextView
+    private lateinit var spinnerDayOverride: Spinner
+    private lateinit var radioWeekTarget: RadioGroup
+    private lateinit var radioThisWeek: RadioButton
+    private lateinit var radioNextWeek: RadioButton
+    private lateinit var spinnerWeekOverride: Spinner
+
+    private lateinit var textTestStatus: TextView
+    private lateinit var spinnerTestDay: Spinner
+    private lateinit var editTestHour: EditText
+    private lateinit var editTestMinute: EditText
+    private lateinit var btnApplyTest: Button
+    private lateinit var btnResetTest: Button
+
+    private lateinit var btnBatterySettings: Button
+    private lateinit var btnExactAlarm: Button
+
+    private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        prefs = WidgetPrefs(this)
+        bindViews()
+        populateInitialState()
+        setupListeners()
+        isInitializing = false
+
+        // Запускаем планировщик при первом открытии
+        AlarmScheduler.scheduleNextUpdate(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateExactAlarmButtonState()
+    }
+
+    private fun bindViews() {
+        radioGlassStyle = findViewById(R.id.radio_glass_style)
+        radioTextColor = findViewById(R.id.radio_text_color)
+        seekOpacity = findViewById(R.id.seek_opacity)
+        textOpacityValue = findViewById(R.id.text_opacity_value)
+
+        textNextDayInfo = findViewById(R.id.text_next_day_info)
+        spinnerDayOverride = findViewById(R.id.spinner_day_override)
+        radioWeekTarget = findViewById(R.id.radio_week_target)
+        radioThisWeek = findViewById(R.id.radio_this_week)
+        radioNextWeek = findViewById(R.id.radio_next_week)
+        spinnerWeekOverride = findViewById(R.id.spinner_week_override)
+
+        textTestStatus = findViewById(R.id.text_test_status)
+        spinnerTestDay = findViewById(R.id.spinner_test_day)
+        editTestHour = findViewById(R.id.edit_test_hour)
+        editTestMinute = findViewById(R.id.edit_test_minute)
+        btnApplyTest = findViewById(R.id.btn_apply_test)
+        btnResetTest = findViewById(R.id.btn_reset_test)
+
+        btnBatterySettings = findViewById(R.id.btn_battery_settings)
+        btnExactAlarm = findViewById(R.id.btn_exact_alarm)
+    }
+
+    private fun populateInitialState() {
+        // 1. Внешний вид
+        when (prefs.glassStyle) {
+            GlassStyle.FROSTED -> radioGlassStyle.check(R.id.radio_frosted)
+            GlassStyle.LIQUID -> radioGlassStyle.check(R.id.radio_liquid)
+        }
+
+        when (prefs.textColorMode) {
+            TextColorMode.ADAPTIVE -> radioTextColor.check(R.id.radio_text_adaptive)
+            TextColorMode.WHITE -> radioTextColor.check(R.id.radio_text_white)
+            TextColorMode.BLACK -> radioTextColor.check(R.id.radio_text_black)
+        }
+
+        seekOpacity.progress = prefs.opacityPercent
+        textOpacityValue.text = "Прозрачность/плотность фона: ${prefs.opacityPercent}%"
+
+        // 2. Замены Русский / Литература
+        val rusLitAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            RusLitMode.entries.map { it.title }
+        )
+        spinnerDayOverride.adapter = rusLitAdapter
+        spinnerWeekOverride.adapter = rusLitAdapter
+
+        val today = LocalDate.now()
+        val nextDay = ScheduleData.nextSchoolDate(today)
+        val dayName = russianDayShort(nextDay.dayOfWeek)
+        textNextDayInfo.text = "На следующий учебный день ($dayName, ${nextDay.format(dateFormatter)}):"
+
+        val savedDayDate = prefs.dayOverrideDateIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (savedDayDate == nextDay) {
+            spinnerDayOverride.setSelection(prefs.dayOverrideMode.ordinal)
+        } else {
+            spinnerDayOverride.setSelection(0)
+        }
+
+        val thisMonday = ScheduleData.mondayOfWeek(today)
+        val nextMonday = ScheduleData.mondayOfNextWeek(today)
+        radioThisWeek.text = "Эта неделя (${thisMonday.format(dateFormatter)}–${thisMonday.plusDays(4).format(dateFormatter)})"
+        radioNextWeek.text = "Следующая неделя (${nextMonday.format(dateFormatter)}–${nextMonday.plusDays(4).format(dateFormatter)})"
+
+        val savedWeekMonday = prefs.weekOverrideMondayIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (savedWeekMonday == thisMonday) {
+            radioWeekTarget.check(R.id.radio_this_week)
+            spinnerWeekOverride.setSelection(prefs.weekOverrideMode.ordinal)
+        } else {
+            radioWeekTarget.check(R.id.radio_next_week)
+            if (savedWeekMonday == nextMonday) {
+                spinnerWeekOverride.setSelection(prefs.weekOverrideMode.ordinal)
+            } else {
+                spinnerWeekOverride.setSelection(0)
+            }
+        }
+
+        // 3. Тестовый режим времени
+        val daysAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
+        )
+        spinnerTestDay.adapter = daysAdapter
+        spinnerTestDay.setSelection(prefs.testDayOfWeek - 1)
+        editTestHour.setText(prefs.testHour.toString().padStart(2, '0'))
+        editTestMinute.setText(prefs.testMinute.toString().padStart(2, '0'))
+        refreshTestStatusLabel()
+        updateExactAlarmButtonState()
+    }
+
+    private fun setupListeners() {
+        radioGlassStyle.setOnCheckedChangeListener { _, checkedId ->
+            if (isInitializing) return@setOnCheckedChangeListener
+            prefs.glassStyle = if (checkedId == R.id.radio_liquid) GlassStyle.LIQUID else GlassStyle.FROSTED
+            ScheduleWidgetProvider.updateAllWidgets(this)
+        }
+
+        radioTextColor.setOnCheckedChangeListener { _, checkedId ->
+            if (isInitializing) return@setOnCheckedChangeListener
+            prefs.textColorMode = when (checkedId) {
+                R.id.radio_text_white -> TextColorMode.WHITE
+                R.id.radio_text_black -> TextColorMode.BLACK
+                else -> TextColorMode.ADAPTIVE
+            }
+            ScheduleWidgetProvider.updateAllWidgets(this)
+        }
+
+        seekOpacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                textOpacityValue.text = "Прозрачность/плотность фона: $progress%"
+                if (!isInitializing && fromUser) {
+                    prefs.opacityPercent = progress
+                    ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        spinnerDayOverride.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (isInitializing) return
+                val nextDay = ScheduleData.nextSchoolDate(LocalDate.now())
+                prefs.dayOverrideDateIso = nextDay.toString()
+                prefs.dayOverrideMode = RusLitMode.entries[position]
+                ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        radioWeekTarget.setOnCheckedChangeListener { _, _ ->
+            if (isInitializing) return@setOnCheckedChangeListener
+            saveWeekOverride()
+        }
+
+        spinnerWeekOverride.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (isInitializing) return
+                saveWeekOverride()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        btnApplyTest.setOnClickListener {
+            val hour = editTestHour.text.toString().toIntOrNull()
+            val minute = editTestMinute.text.toString().toIntOrNull()
+            if (hour == null || minute == null || hour !in 0..23 || minute !in 0..59) {
+                Toast.makeText(this, "Введи корректное время (00–23 и 00–59)", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            prefs.testDayOfWeek = spinnerTestDay.selectedItemPosition + 1
+            prefs.testHour = hour
+            prefs.testMinute = minute
+            prefs.testModeEnabled = true
+            refreshTestStatusLabel()
+            ScheduleWidgetProvider.updateAllWidgets(this)
+            Toast.makeText(this, "Тестовое время применено к виджету", Toast.LENGTH_SHORT).show()
+        }
+
+        btnResetTest.setOnClickListener {
+            prefs.testModeEnabled = false
+            refreshTestStatusLabel()
+            ScheduleWidgetProvider.updateAllWidgets(this)
+            AlarmScheduler.scheduleNextUpdate(this)
+            Toast.makeText(this, "Возвращено реальное время", Toast.LENGTH_SHORT).show()
+        }
+
+        btnBatterySettings.setOnClickListener {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+            }
+            startActivity(intent)
+        }
+
+        btnExactAlarm.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+                startActivity(intent)
+            }
+        }
+    }
+
+    private fun saveWeekOverride() {
+        val today = LocalDate.now()
+        val targetMonday = if (radioWeekTarget.checkedRadioButtonId == R.id.radio_this_week) {
+            ScheduleData.mondayOfWeek(today)
+        } else {
+            ScheduleData.mondayOfNextWeek(today)
+        }
+        prefs.weekOverrideMondayIso = targetMonday.toString()
+        prefs.weekOverrideMode = RusLitMode.entries[spinnerWeekOverride.selectedItemPosition]
+        ScheduleWidgetProvider.updateAllWidgets(this)
+    }
+
+    private fun refreshTestStatusLabel() {
+        if (prefs.testModeEnabled) {
+            val dayNames = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+            val d = dayNames[(prefs.testDayOfWeek - 1).coerceIn(0, 6)]
+            val hh = prefs.testHour.toString().padStart(2, '0')
+            val mm = prefs.testMinute.toString().padStart(2, '0')
+            textTestStatus.text = "Активен тест: $d, $hh:$mm"
+        } else {
+            textTestStatus.text = "Сейчас используется реальное время"
+        }
+    }
+
+    private fun updateExactAlarmButtonState() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            if (alarmManager.canScheduleExactAlarms()) {
+                btnExactAlarm.text = "Точные звонки: разрешено"
+                btnExactAlarm.isEnabled = false
+            } else {
+                btnExactAlarm.text = "Разрешить точные звонки"
+                btnExactAlarm.isEnabled = true
+            }
+        } else {
+            btnExactAlarm.visibility = View.GONE
+        }
+    }
+
+    private fun russianDayShort(day: DayOfWeek): String = when (day) {
+        DayOfWeek.MONDAY -> "Пн"
+        DayOfWeek.TUESDAY -> "Вт"
+        DayOfWeek.WEDNESDAY -> "Ср"
+        DayOfWeek.THURSDAY -> "Чт"
+        DayOfWeek.FRIDAY -> "Пт"
+        DayOfWeek.SATURDAY -> "Сб"
+        DayOfWeek.SUNDAY -> "Вс"
+    }
+}
