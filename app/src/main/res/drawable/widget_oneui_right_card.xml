@@ -1,6 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="#423429" />
-    <corners android:radius="18dp" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Светящаяся кромка плашки "После" -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:centerColor="#26F09544"
+                android:endColor="#4AF09544"
+                android:startColor="#70FFE8D1" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+
+    <!-- Основная заливка плашки -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#382B22"
+                android:startColor="#49392E" />
+            <corners android:radius="25dp" />
+        </shape>
+    </item>
+
+    <!-- Верхний объёмный блик -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="#00FFF2E2"
+                android:centerY="0.35"
+                android:endColor="#00000000"
+                android:startColor="#1AFFF2E2" />
+            <corners android:radius="25dp" />
+        </shape>
+    </item>
+
+</layer-list>
