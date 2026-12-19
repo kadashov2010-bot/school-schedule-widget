@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
@@ -10,99 +12,15 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Раздел 1: Внешний вид -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Внешний вид виджета"
-            android:textSize="18sp"
+            android:layout_marginBottom="16dp"
+            android:text="Расписание"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Стиль стекла:"
-            android:textSize="14sp" />
-
-        <RadioGroup
-            android:id="@+id/radio_glass_style"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <RadioButton
-                android:id="@+id/radio_frosted"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Матовое стекло" />
-
-            <RadioButton
-                android:id="@+id/radio_liquid"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Жидкое стекло" />
-        </RadioGroup>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Цвет текста:"
-            android:textSize="14sp" />
-
-        <RadioGroup
-            android:id="@+id/radio_text_color"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <RadioButton
-                android:id="@+id/radio_text_adaptive"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Адаптивный" />
-
-            <RadioButton
-                android:id="@+id/radio_text_white"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Белый" />
-
-            <RadioButton
-                android:id="@+id/radio_text_black"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Черный" />
-        </RadioGroup>
-
-        <TextView
-            android:id="@+id/text_opacity_value"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Прозрачность/плотность фона: 45%"
-            android:textSize="14sp" />
-
-        <SeekBar
-            android:id="@+id/seek_opacity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="100" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp"
-            android:background="#26888888" />
-
-        <!-- Раздел 2: Замена Русский / Литература -->
+        <!-- Раздел 1: Замена Русский / Литература -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -161,7 +79,7 @@
             android:layout_marginBottom="16dp"
             android:background="#26888888" />
 
-        <!-- Раздел 3: Тестовый режим времени -->
+        <!-- Раздел 2: Тестовый режим времени -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -248,7 +166,7 @@
             android:layout_marginBottom="16dp"
             android:background="#26888888" />
 
-        <!-- Раздел 4: Настройки Samsung One UI -->
+        <!-- Раздел 3: Настройки Samsung One UI -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
