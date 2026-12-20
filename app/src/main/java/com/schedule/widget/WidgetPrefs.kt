@@ -31,6 +31,12 @@ class WidgetPrefs(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("schedule_widget_prefs", Context.MODE_PRIVATE)
 
+    var widgetTheme: WidgetTheme
+        get() = runCatching {
+            WidgetTheme.valueOf(prefs.getString(KEY_WIDGET_THEME, WidgetTheme.ORANGE.name)!!)
+        }.getOrDefault(WidgetTheme.ORANGE)
+        set(value) = prefs.edit().putString(KEY_WIDGET_THEME, value.name).apply()
+
     var glassStyle: GlassStyle
         get() = runCatching {
             GlassStyle.valueOf(prefs.getString(KEY_GLASS_STYLE, GlassStyle.FROSTED.name)!!)
@@ -229,6 +235,7 @@ class WidgetPrefs(context: Context) {
         const val DEFAULT_AFTER_TITLE_SP = 16
         const val DEFAULT_AFTER_META_SP = 13
 
+        private const val KEY_WIDGET_THEME = "widget_theme"
         private const val KEY_GLASS_STYLE = "glass_style"
         private const val KEY_TEXT_COLOR = "text_color"
         private const val KEY_OPACITY = "opacity"

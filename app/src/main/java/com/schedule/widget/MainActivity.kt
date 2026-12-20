@@ -30,6 +30,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: WidgetPrefs
     private var isInitializing = true
 
+    private lateinit var spinnerWidgetTheme: Spinner
+
     private lateinit var spinnerEditDay: Spinner
     private lateinit var editSlotFields: List<EditText>
     private lateinit var btnSaveDaySchedule: Button
@@ -105,6 +107,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
+        spinnerWidgetTheme = findViewById(R.id.spinner_widget_theme)
+
         spinnerEditDay = findViewById(R.id.spinner_edit_day)
         editSlotFields = listOf(
             findViewById(R.id.edit_slot_1),
@@ -173,6 +177,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun populateInitialState() {
+        // Тема виджета
+        val themeAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            WidgetTheme.entries.map { it.title }
+        )
+        spinnerWidgetTheme.adapter = themeAdapter
+        spinnerWidgetTheme.setSelection(prefs.widgetTheme.ordinal)
+
         // Редактор расписания
         val editDaysAdapter = ArrayAdapter(
             this,
@@ -271,6 +284,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        spinnerWidgetTheme.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (isInitializing) return
+                prefs.widgetTheme = WidgetTheme.entries[position]
+                ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
         spinnerEditDay.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (position in editableDays.indices) {

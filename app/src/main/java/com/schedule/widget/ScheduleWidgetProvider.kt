@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -59,9 +58,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_UPDATE_WIDGET = "com.schedule.widget.ACTION_UPDATE_WIDGET"
 
-        private val COLOR_NUMBER = Color.parseColor("#F09544")
-        private val COLOR_SUBJECT = Color.parseColor("#F5EFE8")
-
         private val laterItemIds = intArrayOf(
             R.id.later_item_1,
             R.id.later_item_2,
@@ -98,10 +94,32 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val prefs = WidgetPrefs(context)
             val now = prefs.getEffectiveNow()
             val state = ScheduleData.buildDisplayState(now, prefs)
+            val palette = WidgetThemes.resolve(context, prefs.widgetTheme)
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
 
-            // Применяем индивидуальные размеры шрифта для каждого элемента
+            // Применяем цвета выбранной темы к фону и плашкам
+            views.setInt(R.id.bg_border, "setColorFilter", palette.borderColor)
+            views.setInt(R.id.bg_fill, "setColorFilter", palette.bgColor)
+            views.setInt(R.id.left_card_border, "setColorFilter", palette.cardBorderColor)
+            views.setInt(R.id.left_card_fill, "setColorFilter", palette.leftCardColor)
+            views.setInt(R.id.after_card_border, "setColorFilter", palette.cardBorderColor)
+            views.setInt(R.id.after_card_fill, "setColorFilter", palette.afterCardColor)
+
+            // Цвета текстов
+            views.setTextColor(R.id.later_header, palette.accentColor)
+            views.setTextColor(R.id.later_empty, palette.textSecondary)
+            for (id in laterSubIds) {
+                views.setTextColor(id, palette.textSecondary)
+            }
+            views.setTextColor(R.id.next_label, palette.accentColor)
+            views.setTextColor(R.id.next_title, palette.textTitle)
+            views.setTextColor(R.id.next_meta, palette.textMeta)
+            views.setTextColor(R.id.after_label, palette.accentColor)
+            views.setTextColor(R.id.after_title, palette.textPrimary)
+            views.setTextColor(R.id.after_meta, palette.textSecondary)
+
+            // Применяем индивидуальные размеры шрифта
             views.setTextViewTextSize(R.id.later_header, TypedValue.COMPLEX_UNIT_SP, prefs.sizeLaterHeaderSp.toFloat())
             views.setTextViewTextSize(R.id.later_empty, TypedValue.COMPLEX_UNIT_SP, prefs.sizeLaterSubSp.toFloat())
             for (i in laterTitleIds.indices) {
@@ -134,7 +152,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val titleSb = SpannableStringBuilder()
                         titleSb.append(numPrefix)
                         titleSb.setSpan(
-                            ForegroundColorSpan(COLOR_NUMBER),
+                            ForegroundColorSpan(palette.accentColor),
                             0,
                             numPrefix.length,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -142,7 +160,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val nameStart = titleSb.length
                         titleSb.append(item.shortName)
                         titleSb.setSpan(
-                            ForegroundColorSpan(COLOR_SUBJECT),
+                            ForegroundColorSpan(palette.textPrimary),
                             nameStart,
                             titleSb.length,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
